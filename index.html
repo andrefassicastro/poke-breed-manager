@@ -201,7 +201,8 @@ function load(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY));if(Array
 let accounts=load(),speciesList=[];
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(accounts))}catch(e){alert("Não foi possível salvar no navegador. Exporte o backup e libere espaço.");}}
 function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
-function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'"><span>'+(done?"<b>Tempo concluído</b>":"<span class=\"muted\">Tempo restante</span>")+'</span><strong>'+fmt(left)+'</strong></div>'}
+function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'" data-start="'+start+'" data-duration="'+duration+'"><span>'+(done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>')+'</span><strong>'+fmt(left)+'</strong></div>'}
+function updateTimers(){document.querySelectorAll("#accounts .timer").forEach(el=>{const left=Number(el.dataset.duration)-(Date.now()-Number(el.dataset.start)),done=left<=0;el.classList.toggle("done",done);const label=el.querySelector("span"),value=el.querySelector("strong");if(label)label.innerHTML=done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>';if(value)value.textContent=fmt(left)})}
 function monOptions(selected){return '<option value="">Escolher Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'" '+(p.name===selected?'selected':'')+'>'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")}
 function accountHTML(a,index){
  const activeEggs=a.eggs.some(e=>Date.now()-e.startedAt<e.hours*3600000);
@@ -259,7 +260,7 @@ $("accounts").addEventListener("click",e=>{const btn=e.target.closest("button[da
 $("accounts").addEventListener("change",e=>{const el=e.target;if(!el.dataset.field)return;const a=accounts[Number(el.dataset.account)],s=a.slots[Number(el.dataset.slot)];s[el.dataset.field]=el.value;persist()});
 $("exportData").onclick=()=>{const blob=new Blob([JSON.stringify(accounts,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="poke-breed-contas-backup.json";a.click();URL.revokeObjectURL(url)};
 render();loadSpecies().then(()=>render());
-setInterval(()=>render(),1000);
+setInterval(updateTimers,1000);
 </script>
 <style id="four-accounts-layout-final">
 /* Sobrescreve as regras antigas do layout que limitavam a grade a duas colunas. */
