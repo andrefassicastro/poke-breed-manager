@@ -245,10 +245,38 @@ function renderBreedHistory(){
  list.innerHTML=completed.length?[...completed].sort((a,b)=>b.completedAt-a.completedAt).map(x=>{
   const date=new Date(x.completedAt).toLocaleString("pt-BR");
   const parent=p=>p?esc(p.nickname&&normSpecies(p.nickname)!==normSpecies(p.species)?p.nickname+" ("+p.species+")":p.species)+" · "+p.ivs.reduce((a,v)=>a+Number(v),0)+"/186":"Pokémon não disponível";
-  return '<article class="pair"><div class="pairtop"><h3>'+parent(x.parents?.[0])+' + '+parent(x.parents?.[1])+'</h3><span class="pill">'+(x.gotEgg?"🥚 Ovo obtido":"Sem ovo")+'</span></div><p>'+date+' · '+esc(x.feedName||"Alimentação não registrada")+'</p></article>';
+  const child=x.childId?mons.find(m=>m.id===x.childId):null;
+  const action=x.gotEgg?(x.childId?'<span class="muted">Filhote cadastrado'+(child?' · '+esc(child.species):'')+'</span>':'<button class="btn" data-register-hatchling="'+esc(x.id)+'">＋ Cadastrar filhote</button>'):'';
+  return '<article class="pair"><div class="pairtop"><h3>'+parent(x.parents?.[0])+' + '+parent(x.parents?.[1])+'</h3><span class="pill">'+(x.gotEgg?"🥚 Ovo obtido":"Sem ovo")+'</span></div><p>'+date+' · '+esc(x.feedName||"Alimentação não registrada")+'</p><div class="toolbar">'+action+'</div></article>';
  }).join(""):'<div class="empty">Nenhum ciclo concluído ainda. Quando a dupla terminar as 24 horas, registre o resultado para montar seu histórico.</div>';
 }
 
+$("breedHistoryList").addEventListener("click",e=>{
+ const button=e.target.closest("[data-register-hatchling]");if(!button)return;
+ const record=breedHistory.find(x=>x.id===button.dataset.registerHatchling);
+ if(!record||!record.gotEgg||record.childId)return;
+ const species=prompt("Qual é a espécie do filhote conforme aparece no jogo?");
+ if(species===null)return;
+ if(!species.trim()){alert("Informe a espécie do filhote.");return}
+ const sex=prompt("Sexo do filhote: M para macho, F para fêmea ou N para sem gênero.","M");
+ if(sex===null)return;
+ const normalizedSex=sex.trim().toUpperCase();
+ if(!["M","F","N"].includes(normalizedSex)){alert("Use M, F ou N para o sexo.");return}
+ if(!validSpeciesSex(species.trim(),normalizedSex)){alert("O sexo informado não corresponde à espécie. Confira a espécie e o sexo.");return}
+ const rawIvs=prompt("Informe os seis IVs na ordem HP, Ataque, Defesa, Atq. Esp., Def. Esp. e Velocidade, separados por vírgula.","20,20,20,20,20,20");
+ if(rawIvs===null)return;
+ const ivs=rawIvs.split(/[,;\s]+/).filter(Boolean).map(Number);
+ if(ivs.length!==6||ivs.some(v=>!Number.isInteger(v)||v<0||v>31)){alert("Informe exatamente seis IVs inteiros entre 0 e 31.");return}
+ const rawUses=prompt("Quantos usos de reprodução o filhote recebeu? (3 a 5)","3");
+ if(rawUses===null)return;
+ const uses=Number(rawUses);
+ if(!Number.isInteger(uses)||uses<3||uses>5){alert("O filhote precisa ser cadastrado com 3, 4 ou 5 usos.");return}
+ const parents=(record.parents||[]).map(p=>p?.nickname&&normSpecies(p.nickname)!==normSpecies(p.species)?p.nickname+" ("+p.species+")":p?.species||"desconhecido");
+ const child={id:crypto.randomUUID(),species:species.trim(),nickname:"",sex:normalizedSex,ivs,breedings:uses,notes:"Filhote do cruzamento: "+parents.join(" + ")};
+ mons.push(child);record.childId=child.id;record.childRegisteredAt=Date.now();
+ saveBreedHistory();save();renderBreedHistory();
+ alert("Filhote adicionado à coleção e vinculado ao cruzamento dos pais.");
+});
 function saveActivePair(){localStorage.setItem("poke-breed-active-pair",JSON.stringify(activePair))}
 function recoverUses(){const now=Date.now();mons.forEach(m=>{if(activePair&&(m.id===activePair.a||m.id===activePair.b))return;if(m.lastReturnedAt){const days=Math.floor((now-m.lastReturnedAt)/86400000);if(days>0){m.breedings=Math.min(5,Number(m.breedings||0)+days);m.lastReturnedAt+=days*86400000;}}})}
 recoverUses();
