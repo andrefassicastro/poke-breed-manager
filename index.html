@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <form id="pokemonForm">
 <div class="field"><label>Espécie / forma</label><input id="species" required placeholder="Ex.: Charmander"></div>
 <div class="field"><label>Apelido (opcional)</label><input id="nickname" placeholder="Nome do Pokémon"></div>
-<div class="field"><label>Sexo</label><select id="sex"><option value="M">Macho</option><option value="F">Fêmea</option></select></div>
+<div class="field"><label>Sexo</label><select id="sex"><option value="M">Macho</option><option value="F">Fêmea</option><option value="N">Sem gênero</option></select></div>
 <div class="field"><label>IVs individuais (0 a 31)</label><div class="ivgrid">
 <div class="field"><label>HP</label><input id="iv0" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Ataque</label><input id="iv1" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Defesa</label><input id="iv2" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Atq. Esp.</label><input id="iv3" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Def. Esp.</label><input id="iv4" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Velocidade</label><input id="iv5" type="number" min="0" max="31" value="20" required></div>
 </div></div>
@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div id="parsedPreview" class="hidden" style="margin-top:10px">
 <div class="field"><label>Espécie identificada</label><input id="parsedSpecies"></div>
 <div class="field"><label>Apelido</label><input id="parsedNickname"></div>
-<div class="field"><label>Sexo</label><select id="parsedSex"><option value="">Selecione</option><option value="M">Macho</option><option value="F">Fêmea</option></select></div>
+<div class="field"><label>Sexo</label><select id="parsedSex"><option value="">Selecione</option><option value="M">Macho</option><option value="F">Fêmea</option><option value="N">Sem gênero</option></select></div>
 <div class="field"><label>IVs detectados (HP, Ataque, Defesa, Atq. Esp., Def. Esp., Velocidade)</label><input id="parsedIvs" placeholder="31, 30, 29, 28, 27, 26"></div>
 <div class="field"><label>Reproduções restantes</label><input id="parsedBreedings" type="number" min="0" max="5" value="5"></div>
 <button id="saveParsed" class="btn" type="button">Adicionar à coleção</button>
@@ -74,10 +74,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </div>
 <div class="tabs"><button class="tab active" data-tab="optimizer">Melhores cruzamentos</button><button class="tab" data-tab="rules">Regras e probabilidades</button></div>
 <section id="optimizer" class="panel">
-<div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Combina espécies compatíveis, compara os seis IVs e prioriza o objetivo escolhido.</span></div>
+<div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Somente mesma espécie, exceto as três combinações especiais. O ranking compara os seis IVs individualmente.</span></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="objective" aria-label="Objetivo do cruzamento"><option value="total">Priorizar IV total</option><option value="balance">Melhorar os IVs mais baixos</option></select><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
 <div id="activePairPanel" class="note hidden"></div><div id="pairs"><div class="empty">Adicione pelo menos um macho e uma fêmea da mesma espécie.</div></div>
-<div class="note">O ranking considera seu objetivo e a alimentação selecionada. O ganho médio é estatístico por geração, não uma previsão exata. A chance de ovo é exibida separadamente. Acima de 180, o resultado depende de sorte; acima de 181, não ultrapassa o IV do pai mais fraco + 1.</div>
+<div class="note">No modo IV total, o ranking prioriza a média dos pais e usa o pior IV individual como desempate. No modo Equilibrar, prioriza o menor IV médio entre os seis atributos e depois a média dos três atributos mais baixos. Os valores por atributo mostram macho / fêmea. São critérios de seleção, não previsão exata dos IVs do filhote. A chance de ovo é exibida separadamente.</div>
 <div class="note"><b>Estratégia para 186/100%:</b> até 180 IV, priorize casais com a maior média total. Para resultados acima de 181, o limite é o IV total do pai mais fraco + 1. Portanto, para tentar 186, mantenha dois pais com 186; dois pais com 181 só podem gerar até 182. A alimentação melhora a chance de passar de 180, mas não altera a distribuição do resultado acima de 180.</div>
 </section>
 <section id="rules" class="panel hidden">
@@ -117,13 +117,13 @@ const total=m=>m.ivs.reduce((a,b)=>a+b,0);
 function save(){localStorage.setItem(KEY,JSON.stringify(mons));render()}
 function render(){
  $("count").textContent=mons.length;
- $("eligible").textContent=mons.filter(m=>m.breedings>0).length;
+ $("eligible").textContent=mons.filter(m=>m.breedings>0&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)).length;
  $("best").textContent=mons.length?Math.max(...mons.map(total))+"/186":"—";
  const q=$("search").value.toLowerCase();
  const shown=mons.filter(m=>String(m.species||"").toLowerCase().includes(q));
  // Normaliza registros antigos/importados: usos sempre deve ser um número, nunca um elemento HTML.
  shown.forEach(m=>{const raw=m.breedings;const value=raw&&typeof raw==="object"&&"value" in raw?raw.value:raw;const parsed=Number(value);m.breedings=Number.isFinite(parsed)?Math.max(0,Math.min(5,Math.floor(parsed))):5;});
- $("collection").innerHTML=shown.map(m=>{const species=String(m.species||"");const nickname=String(m.nickname||"").trim();const sameName=nickname&&normSpecies(nickname)===normSpecies(species);return `<tr><td><b>${esc(nickname&&!sameName?nickname:species)}</b>${nickname&&!sameName?`<br><span class="muted">${esc(species)}</span>`:""}</td><td>${m.sex==="M"?"♂":"♀"}</td><td><b>${total(m)}</b>/186</td><td>${m.ivs.join(" · ")}</td><td>${m.breedings}/5</td><td><button class="btn danger" data-remove="${m.id}">×</button></td></tr>`;}).join("");
+ $("collection").innerHTML=shown.map(m=>{const species=String(m.species||"");const nickname=String(m.nickname||"").trim();const sameName=nickname&&normSpecies(nickname)===normSpecies(species);return `<tr><td><b>${esc(nickname&&!sameName?nickname:species)}</b>${nickname&&!sameName?`<br><span class="muted">${esc(species)}</span>`:""}</td><td>${m.sex==="M"?"♂":m.sex==="F"?"♀":"—"}</td><td><b>${total(m)}</b>/186</td><td>${m.ivs.join(" · ")}</td><td>${m.breedings}/5</td><td><button class="btn danger" data-remove="${m.id}">×</button></td></tr>`;}).join("");
  $("emptyCollection").classList.toggle("hidden",shown.length>0);
  renderPairs();
  renderActivePair();
@@ -138,6 +138,20 @@ const BREEDING_BLOCKED={
  singleSex:"Hitmonlee|Hitmonchan|Hitmontop|Tyrogue|Volbeat|Chansey|Kangaskhan|Jynx|Smoochum|Blissey|Illumise".split("|")
 };
 const blockedSpecies=new Set(Object.values(BREEDING_BLOCKED).flat().map(normSpecies));
+const MALE_ONLY=new Set(["Hitmonlee","Hitmonchan","Hitmontop","Tyrogue","Volbeat"].map(normSpecies));
+const FEMALE_ONLY=new Set(["Chansey","Kangaskhan","Jynx","Smoochum","Blissey","Illumise"].map(normSpecies));
+const GENDERLESS=new Set(BREEDING_BLOCKED.genderless.map(normSpecies));
+function requiredSex(species){
+ const n=normSpecies(species);
+ if(GENDERLESS.has(n))return "N";
+ if(MALE_ONLY.has(n)||n==="tauros")return "M";
+ if(FEMALE_ONLY.has(n)||n==="miltank")return "F";
+ return "";
+}
+function validSpeciesSex(species,sex){
+ const required=requiredSex(species);
+ return required?sex===required:(sex==="M"||sex==="F");
+}
 
 const FIRST_FORM={
  ivysaur:"bulbasaur",venusaur:"bulbasaur",charmeleon:"charmander",charizard:"charmander",wartortle:"squirtle",blastoise:"squirtle",metapod:"caterpie",butterfree:"caterpie",kakuna:"weedle",beedrill:"weedle",pidgeotto:"pidgey",pidgeot:"pidgey",raticate:"rattata",fearow:"spearow",arbok:"ekans",sandslash:"sandshrew",nidorina:"nidoran",nidorino:"nidoran",nidoking:"nidoran",nidoqueen:"nidoran",golbat:"zubat",gloom:"oddish",vileplume:"oddish",parasect:"paras",venomoth:"venonat",dugtrio:"diglett",persian:"meowth",golduck:"psyduck",primeape:"mankey",arcanine:"growlithe",poliwhirl:"poliwag",poliwrath:"poliwag",alakazam:"abra",machoke:"machop",machamp:"machop",weepinbell:"bellsprout",victreebel:"bellsprout",graveler:"geodude",golem:"geodude",rapidash:"ponyta",slowbro:"slowpoke",magneton:"magnemite",dodrio:"doduo",dewgong:"seel",muk:"grimer",cloyster:"shellder",haunter:"gastly",gengar:"gastly",hypno:"drowzee",kingler:"krabby",electrode:"voltorb",exeggutor:"exeggcute",marowak:"cubone",weezing:"koffing",rhydon:"rhyhorn",seadra:"horsea",seaking:"goldeen",starmie:"staryu",jolteon:"eevee",vaporeon:"eevee",flareon:"eevee",espeon:"eevee",umbreon:"eevee",porygon2:"porygon",omastar:"omanyte",kabutops:"kabuto",dragonair:"dratini",dragonite:"dratini",
@@ -158,6 +172,7 @@ function renderBlockedCatalog(){
 function compatibility(a,b){
  const x=normSpecies(a.species),y=normSpecies(b.species);
  if(a.sex!=="M"||b.sex!=="F")return null;
+ if(!validSpeciesSex(a.species,a.sex)||!validSpeciesSex(b.species,b.sex))return null;
  if(isBlockedSpecies(a.species)||isBlockedSpecies(b.species))return null;
  if(x==="nidoran"&&y==="nidoran")return {kind:"nidoran",offspring:"Nidoran",label:"Nidoran♂ + Nidoran♀ · filhote 50% macho / 50% fêmea"};
  if(x===y){
@@ -172,7 +187,7 @@ function compatibility(a,b){
 function renderPairs(){
  const feedKey=$("feed").value, feed=feeds[feedKey],objective=$("objective").value;
  const pairs=[];
- const eligible=mons.filter(m=>m.breedings>0&&Array.isArray(m.ivs)&&m.ivs.length===6);
+ const eligible=mons.filter(m=>m.breedings>0&&Array.isArray(m.ivs)&&m.ivs.length===6&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)&&(!activePair||![activePair.a,activePair.b].includes(m.id)));
  const males=eligible.filter(m=>m.sex==="M"),females=eligible.filter(m=>m.sex==="F");
  for(const male of males)for(const female of females){
   const match=compatibility(male,female);if(!match)continue;
@@ -180,20 +195,24 @@ function renderPairs(){
   const statA=male.ivs.map(Number),statB=female.ivs.map(Number);
   const statAvgs=statA.map((v,i)=>(v+statB[i])/2);
   const weakestStat=Math.min(...statAvgs);
-  const balanced=statAvgs.reduce((sum,v)=>sum+v,0)/6-(Math.max(...statAvgs)-weakestStat)*.35;
+  const sortedStats=[...statAvgs].sort((x,y)=>x-y);
+  const lowThree=sortedStats.slice(0,3).reduce((sum,v)=>sum+v,0)/3;
+  const balanced=lowThree;
   const expected=Math.min(186,avg+feed.gain);
   const weaker=Math.min(aTotal,bTotal);
   const ceiling=Math.min(186,weaker+1);
   const score=objective==="balance"?balanced:avg;
   pairs.push({a:male,b:female,match,avg,expected,ceiling,weaker,statAvgs,weakestStat,balanced,score});
  }
- pairs.sort((x,y)=>y.score-x.score||y.avg-x.avg||y.weakestStat-x.weakestStat);
+ pairs.sort((x,y)=>objective==="balance"
+  ?y.weakestStat-x.weakestStat||y.balanced-x.balanced||y.avg-x.avg
+  :y.avg-x.avg||y.weakestStat-x.weakestStat||y.balanced-x.balanced);
  const statNames=["HP","Ataque","Defesa","Atq. Esp.","Def. Esp.","Velocidade"];
  $("pairs").innerHTML=pairs.length?pairs.slice(0,40).map((p,i)=>{
   const targetChance=Number.isInteger(p.avg)?({152:[.8,1.7,2.5,3.3],155:[3.3,6.7,10,13.3],158:[14,21,27,33],160:[32,43,51,59],162:[50,65,75,85]})[p.avg]:null;
   const feedIndex={none:0,basic:1,special:2,premium:3}[feedKey];
   const tierText=targetChance?'<p>Chance publicada de Tier 1 (163+): <b>'+targetChance[feedIndex]+'%</b></p>':'';
-  const stats=p.statAvgs.map((v,j)=>'<span style="display:inline-block;margin:2px 7px 2px 0">'+statNames[j]+': <b>'+v.toFixed(1)+'</b></span>').join("");
+  const stats=p.statAvgs.map((v,j)=>'<span style="display:inline-block;margin:2px 7px 2px 0">'+statNames[j]+': <b>'+v.toFixed(1)+'</b> <span class="muted">(♂ '+p.a.ivs[j]+' / ♀ '+p.b.ivs[j]+')</span></span>').join("");
   const parentNames='♂ '+esc(p.a.nickname||p.a.species)+' · '+aTotalSafe(p.a)+'/186 &nbsp; + &nbsp; ♀ '+esc(p.b.nickname||p.b.species)+' · '+aTotalSafe(p.b)+'/186';
   return '<article class="pair"><div class="pairtop"><h3>#'+(i+1)+' '+esc(p.match.offspring)+'</h3><span class="score">Média IV: '+p.avg.toFixed(1)+'/186</span></div><p>'+parentNames+'</p><p><b>'+esc(p.match.label)+'</b></p><p style="line-height:1.9">'+stats+'</p><p>Menor média individual: <b>'+p.weakestStat.toFixed(1)+'</b> · pai mais fraco: <b>'+p.weaker+'</b> · ganho médio estimado: <b>+'+feed.gain.toFixed(1)+'</b></p>'+tierText+'<span class="pill">'+feed.name+' · '+feed.egg+'% chance de ovo</span>'+'<p>Teto aplicável somente se o filhote passar de 181: <b>'+p.ceiling+'/186</b> (pai mais fraco + 1, limitado a 186).</p><p><button class="btn secondary" data-start-pair="'+p.a.id+'|'+p.b.id+'" '+(activePair?'disabled':'')+'>Registrar envio ao criador</button></p></article>';
  }).join(""):'<div class="empty">Nenhum casal compatível disponível. Confira sexo, espécie e usos restantes. As exceções conhecidas Nidoran e Tauros + Miltank também são consideradas.</div>';
@@ -206,7 +225,7 @@ $("pokemonForm").addEventListener("submit",e=>{
  e.preventDefault();const ivs=Array.from({length:6},(_,i)=>Number($("iv"+i).value));
  if(ivs.some(v=>!Number.isInteger(v)||v<0||v>31)){alert("Cada IV precisa ser um número inteiro entre 0 e 31.");return}
  const species=$("species").value.trim(),sex=$("sex").value,norm=normSpecies(species);
- if((norm==="tauros"&&sex!=="M")||(norm==="miltank"&&sex!=="F")){alert("No PokeAFK, Tauros é macho e Miltank é fêmea. Confira o sexo selecionado.");return}
+ if(!validSpeciesSex(species,sex)){alert("O sexo selecionado não corresponde a esta espécie no PokeAFK. Confira se ela é macho, fêmea ou sem gênero.");return}
  mons.push({id:crypto.randomUUID(),species,nickname:$("nickname").value.trim(),sex,ivs,breedings:Number($("breedings").value),notes:$("notes").value});
  e.target.reset();for(let i=0;i<6;i++)$("iv"+i).value=20;$("breedings").value=5;save();
 });
@@ -361,7 +380,7 @@ $("saveParsed").onclick=()=>{
  const breeding=Number($("parsedBreedings").value);
  if(!species||!$("parsedSex").value||ivs.length!==6||ivs.some(v=>!Number.isInteger(v)||v<0||v>31)||!Number.isInteger(breeding)||breeding<0||breeding>5){alert("Confira espécie, sexo, os seis IVs (0–31) e as reproduções (0–5).");return}
  const norm=normSpecies(species),sex=$("parsedSex").value;
- if((norm==="tauros"&&sex!=="M")||(norm==="miltank"&&sex!=="F")){alert("No PokeAFK, Tauros é macho e Miltank é fêmea. Corrija o sexo antes de salvar.");return}
+ if(!validSpeciesSex(species,sex)){alert("O sexo selecionado não corresponde a esta espécie no PokeAFK. Corrija antes de salvar.");return}
  mons.push({id:crypto.randomUUID(),species,nickname:$("parsedNickname").value.trim(),sex,ivs,breedings,notes:"Importado do resumo copiado do PokeAFK.io"});
  $("summaryPaste").value="";$("parsedPreview").classList.add("hidden");$("parseStatus").textContent="Pokémon adicionado à coleção.";save();
 };
