@@ -222,7 +222,7 @@ function accountHTML(a,index){
  '</div>').join("")+
  '<button class="btn" style="width:100%;margin:8px 0 4px" data-action="add-breed" data-account="'+index+'">＋ Adicionar novo breed</button>'+
  '<h3 class="section-title">Incubadoras</h3>'+
- (a.eggs.length?a.eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
+ (a.eggs.length?a.eggs.map((e)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
  (eggFormAccount===index?
  '<div class="egg-form">'+
  '<div class="egg-form-heading"><span class="egg-form-icon">🥚</span><div><b>Novo ovo</b><small>Configure o acompanhamento da incubação</small></div></div>'+
@@ -273,8 +273,6 @@ function handleAction(btn){
   if(!INCUBATORS[incubator]){alert("Selecione uma incubadora.");return}
   a.eggs.push({id:uid(),name,incubator,hours:INCUBATORS[incubator],startedAt:Date.now()});
   eggFormAccount=null;persist();render();break}
- case "remove-egg":
-  if(confirm("Remover este ovo do acompanhamento?")){a.eggs.splice(Number(btn.dataset.egg),1);persist();render()}break;
  }
 }
 $("accounts").addEventListener("click",e=>{const btn=e.target.closest("button[data-action]");if(btn)handleAction(btn)});
