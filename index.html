@@ -197,7 +197,7 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.rand
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function freshAccounts(){return Array.from({length:4},(_,i)=>({id:"account-"+(i+1),name:"Conta "+(i+1),pokemon:[],slots:[{id:"slot1",pokemon:"",feed:"Sem ração",startedAt:null}],eggs:[]}))}
 function load(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY));if(Array.isArray(d)&&d.length===4){return d.map(a=>{const roster=Array.isArray(a.pokemon)?a.pokemon:[];const oldSlots=Array.isArray(a.slots)?a.slots:[];const slots=oldSlots.filter((s,i)=>i===0||(s.id&&s.id!=="slot2")).map((s,i)=>{const raw=s.pokemon||s.female||s.male||"";return {id:s.id||"slot"+(i+1),pokemon:roster.find(p=>p.id===raw)?.name||raw,feed:s.feed||"Sem ração",startedAt:s.startedAt||null}});if(!slots.length)slots.push({id:"slot1",pokemon:"",feed:"Sem ração",startedAt:null});return {...a,pokemon:[],slots,eggs:Array.isArray(a.eggs)?a.eggs:[]}})}}catch{}return freshAccounts()}
-let accounts=load(),speciesList=[];
+let accounts=load(),speciesList=[];let eggFormAccount=null;
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(accounts))}catch(e){alert("Não foi possível salvar no navegador. Exporte o backup e libere espaço.");}}
 function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
 function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'" data-start="'+start+'" data-duration="'+duration+'"><span>'+(done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>')+'</span><strong>'+fmt(left)+'</strong></div>'}
@@ -223,7 +223,15 @@ function accountHTML(a,index){
  '<button class="btn" style="width:100%;margin:8px 0 4px" data-action="add-breed" data-account="'+index+'">＋ Adicionar novo breed</button>'+
  '<h3 class="section-title">Incubadoras</h3>'+
  (a.eggs.length?a.eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
- '<button class="btn secondary" data-action="add-egg" data-account="'+index+'">＋ Adicionar ovo</button>'+
+ (eggFormAccount===index?
+ '<div class="egg-form">'+
+ '<div class="egg-form-heading"><span class="egg-form-icon">🥚</span><div><b>Novo ovo</b><small>Configure o acompanhamento da incubação</small></div></div>'+
+ '<div class="field"><label>Identificação do ovo <span>(opcional)</span></label><input type="text" maxlength="40" placeholder="Ex.: Ovo de Charmander" value="Ovo" data-egg-name data-account="'+index+'"></div>'+
+ '<div class="field"><label>Tipo de incubadora</label><select data-egg-incubator data-account="'+index+'">'+Object.entries(INCUBATORS).map(([n,h])=>'<option value="'+safe(n)+'" '+(n==="Incubator"?'selected':'')+'>'+safe(n)+' · '+h+' horas</option>').join("")+'</select></div>'+
+ '<div class="egg-form-hint">⏱ O cronômetro começa assim que você adicionar o ovo.</div>'+
+ '<div class="egg-form-actions"><button class="btn secondary" data-action="cancel-egg" data-account="'+index+'">Cancelar</button><button class="btn" data-action="save-egg" data-account="'+index+'">Começar incubação</button></div>'+
+ '</div>':
+ '<button class="btn secondary" data-action="add-egg" data-account="'+index+'">＋ Adicionar ovo</button>')+
  '</section>';
 }
 function render(){ $("accounts").innerHTML=accounts.map(accountHTML).join(""); }
@@ -254,11 +262,17 @@ function handleAction(btn){
   if(confirm("Cancelar este breed? O tempo será interrompido e o Pokémon continuará selecionado.")){slot.startedAt=null;persist();render()}break;
  case "reset-breed":
   if(confirm("Finalizar este ciclo e liberar o Pokémon?")){slot.startedAt=null;slot.pokemon="";persist();render()}break;
- case "add-egg":{
-  const name=prompt("Identificação do ovo (opcional):","Ovo");if(name===null)return;
-  const choices=Object.keys(INCUBATORS);const answer=prompt("Incubadora utilizada:\n1 - Old Incubator (48h)\n2 - Incubator (24h)\n3 - Fast Incubator (12h)","2");
-  const incubator=choices[Number(answer)-1];if(!incubator){alert("Escolha 1, 2 ou 3.");return}
-  a.eggs.push({id:uid(),name:name.trim()||"Ovo",incubator,hours:INCUBATORS[incubator],startedAt:Date.now()});persist();render();break}
+ case "add-egg":
+  eggFormAccount=Number(btn.dataset.account);render();break;
+ case "cancel-egg":
+  eggFormAccount=null;render();break;
+ case "save-egg":{
+  const card=document.querySelector('.account-card[data-account="'+btn.dataset.account+'"]');
+  const name=(card?.querySelector("[data-egg-name]")?.value||"").trim()||"Ovo";
+  const incubator=card?.querySelector("[data-egg-incubator]")?.value;
+  if(!INCUBATORS[incubator]){alert("Selecione uma incubadora.");return}
+  a.eggs.push({id:uid(),name,incubator,hours:INCUBATORS[incubator],startedAt:Date.now()});
+  eggFormAccount=null;persist();render();break}
  case "remove-egg":
   if(confirm("Remover este ovo do acompanhamento?")){a.eggs.splice(Number(btn.dataset.egg),1);persist();render()}break;
  }
@@ -295,4 +309,16 @@ main{max-width:1900px!important;width:100%}
 .breed-pokemon-image{display:block;width:116px;height:116px;object-fit:contain;filter:drop-shadow(0 8px 9px #0008);margin:2px auto 5px}
 .breed-pokemon-placeholder{width:116px;height:116px;display:grid;place-items:center;font-size:48px;color:#8ca4bc}
 @media(max-width:480px){.breed-confirmed-single{min-height:132px}.breed-pokemon-image,.breed-pokemon-placeholder{width:96px;height:96px}}
+</style><style id="egg-form-redesign">
+.egg-form{margin-top:11px;padding:14px;border:1px solid #3c796b;border-radius:14px;background:linear-gradient(145deg,#142f35,#0d1d2b);box-shadow:0 10px 24px #0002}
+.egg-form-heading{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.egg-form-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#234b46;font-size:23px}
+.egg-form-heading b{display:block;font-size:15px}.egg-form-heading small{display:block;color:#a7bbcb;font-size:11px;margin-top:2px}
+.egg-form .field{margin-bottom:11px}.egg-form .field label{font-size:11px;font-weight:800;color:#c6d8e8}
+.egg-form .field label span{font-weight:500;color:#91a8bf}
+.egg-form input,.egg-form select{background:#091725;border-color:#3a5668}
+.egg-form-hint{padding:9px 10px;border-radius:9px;background:#102a30;color:#b9e8dc;font-size:11px;line-height:1.45}
+.egg-form-actions{display:grid;grid-template-columns:.75fr 1.25fr;gap:8px;margin-top:12px}
+.egg-form-actions button{padding:10px 8px;font-size:12px}
+@media(max-width:480px){.egg-form{padding:12px}.egg-form-actions{grid-template-columns:1fr 1.35fr}}
 </style></body></html>
