@@ -212,7 +212,10 @@ $("export").onclick=()=>{const blob=new Blob([JSON.stringify(mons,null,2)],{type
 function parseCopiedSummary(raw){
  const text=raw.replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
  const pick=(patterns)=>{for(const re of patterns){const m=text.match(re);if(m)return m[1]}return null};
- const species=pick([/(?:Pok[eé]mon|Species)\s*[:：]\s*([A-Za-zÀ-ÿ' .-]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo|IV|Stats|Nature|Natureza)\b|$)/i,/^([A-Za-zÀ-ÿ' .-]+?)\s+[♂♀]/]);
+ const names=[...new Set([...Object.keys(FIRST_FORM),...Object.values(FIRST_FORM),...Object.values(BREEDING_BLOCKED).flat()])].sort((a,b)=>b.length-a.length);
+ const cleanName=v=>normSpecies(v).replace(/\s+/g," ").trim();
+ let species=pick([/(?:Pok[eé]mon|Species)\s*[:：]\s*([A-Za-zÀ-ÿ' .-]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo|IV|Stats|Nature|Natureza)\b|$)/i,/^([A-Za-zÀ-ÿ' .-]+?)\s+[♂♀]/]);
+ if(!species){const normalizedText=cleanName(text);const found=names.find(name=>normalizedText.includes(cleanName(name)));if(found)species=found;}
  const gender=pick([/(?:Gender|Sexo)\s*[:：]?\s*(Male|Macho|♂|Female|F[eê]mea|♀)/i,/([♂♀])/]);
  const aliases=[
   /(?:HP|Hit Points|Pontos de vida)\s*[:：]?\s*(\d{1,2})/i,
@@ -241,9 +244,19 @@ $("readImage").onclick=async()=>{
   if(!window.Tesseract){
    await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Não foi possível carregar o mecanismo OCR. Verifique sua conexão."));document.head.appendChild(s)});
   }
-  const result=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text")$("ocrStatus").textContent="Lendo imagem: "+Math.round((m.progress||0)*100)+"%"}});
-  $("summaryPaste").value=result.data.text||"";
-  $("ocrStatus").textContent="Leitura concluída. Confira o texto extraído e clique em “Identificar Pokémon e IVs”.";
+  const progress=m=>{if(m.status==="recognizing text")$("ocrStatus").textContent="Lendo imagem: "+Math.round((m.progress||0)*100)+"%"};
+  const base=await Tesseract.recognize(file,"eng",{logger:progress});
+  // Segunda leitura ampliada e com contraste melhora o nome e o símbolo de sexo no cabeçalho do cartão.
+  const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=URL.createObjectURL(file)});
+  const canvas=document.createElement("canvas"),scale=3;
+  canvas.width=img.naturalWidth*scale;canvas.height=img.naturalHeight*scale;
+  const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.filter="grayscale(1) contrast(1.7)";ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const enhanced=await Tesseract.recognize(canvas,"eng",{logger:progress,tessedit_pageseg_mode:11});
+  const combined=[base.data.text||"",enhanced.data.text||""].join("\n");
+  $("summaryPaste").value=combined;
+  URL.revokeObjectURL(img.src);
+  $("ocrStatus").textContent="Leitura concluída em duas passagens. O nome, o sexo e os IVs serão identificados quando estiverem legíveis; confira antes de salvar.";
  }catch(err){$("ocrStatus").textContent=err.message||"Falha ao ler a imagem."}
  finally{$("readImage").disabled=false}
 };
