@@ -250,7 +250,7 @@ async function resolveBreedSprite(img){
   const data=await response.json();breedSpriteIds.set(slug,data.id);
  }
  const id=breedSpriteIds.get(slug);
- img.src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/"+id+".png";
+ img.src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+id+".png";
 }
 function breedParentCard(m){
  if(!m)return '<div class="breed-parent"><div class="breed-sprite-fallback">❔</div><div class="breed-parent-name">Pokémon não encontrado</div></div>';
