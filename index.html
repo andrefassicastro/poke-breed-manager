@@ -21,6 +21,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#203b42;color:#a9f5d8;font-size:11px}.pair{padding:13px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#0e1a29}.pairtop{display:flex;justify-content:space-between;gap:10px;align-items:center}.pair h3{margin:0;font-size:15px}.pair p{margin:5px 0;color:var(--muted);font-size:13px}.score{color:var(--gold);font-weight:700}
 .note{padding:12px;border-radius:10px;background:#182b3d;color:#c2d2e4;font-size:13px;margin-top:12px}.empty{padding:25px;text-align:center;color:var(--muted)}
 .hidden{display:none!important}
+/* A importação automática mantém apenas o seletor de imagem e sua prévia; oculta a interface técnica antiga do OCR e o recorte de sexo. */
+#readImage,#ocrStatus,#summaryPaste,#genderDiagnostic,#genderCropPreview,#parseSummary,#parseStatus,#parsedPreview,label[for="summaryPaste"]{display:none!important}
+
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:21px}main{margin-top:16px}}
 </style></head>
 <body>
