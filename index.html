@@ -41,6 +41,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="field"><label>IVs individuais (0 a 31)</label><div class="ivgrid">
 <div class="field"><label>HP</label><input id="iv0" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Ataque</label><input id="iv1" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Defesa</label><input id="iv2" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Atq. Esp.</label><input id="iv3" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Def. Esp.</label><input id="iv4" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Velocidade</label><input id="iv5" type="number" min="0" max="31" value="20" required></div>
 </div></div>
+<div class="field"><label>Natureza</label><input id="nature" placeholder="Ex.: Impish"></div>
+<div class="field"><label>Poder</label><input id="power" type="number" min="0" placeholder="Ex.: 540"></div>
 <div class="field"><label>Reproduções disponíveis (0 a 5)</label><input id="breedings" type="number" min="0" max="5" value="5" required></div>
 <div class="field"><label>Observações (opcional)</label><input id="notes" placeholder="Ex.: shiny, natureza, origem..."></div>
 <button class="btn" type="submit">Adicionar à coleção</button>
@@ -204,7 +206,7 @@ $("pokemonForm").addEventListener("submit",e=>{
  if(ivs.some(v=>!Number.isInteger(v)||v<0||v>31)){alert("Cada IV precisa ser um número inteiro entre 0 e 31.");return}
  const species=$("species").value.trim(),sex=$("sex").value,norm=normSpecies(species);
  if((norm==="tauros"&&sex!=="M")||(norm==="miltank"&&sex!=="F")){alert("No PokeAFK, Tauros é macho e Miltank é fêmea. Confira o sexo selecionado.");return}
- mons.push({id:crypto.randomUUID(),species,nickname:$("nickname").value.trim(),sex,ivs,breedings:Number($("breedings").value),notes:$("notes").value});
+ mons.push({id:crypto.randomUUID(),species,nickname:$("nickname").value.trim(),sex,ivs,breedings:Number($("breedings").value),nature:$("nature").value.trim(),power:Number($("power").value)||null,notes:$("notes").value});
  e.target.reset();for(let i=0;i<6;i++)$("iv"+i).value=20;$("breedings").value=5;save();
 });
 $("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if(id&&confirm("Remover este Pokémon da coleção?")){mons=mons.filter(m=>m.id!==id);save()}});
@@ -279,7 +281,9 @@ function parseCopiedSummary(raw){
  if(ivs.length!==6)ivs=[null,null,null,null,null,null];
  const breeding=pick([/(?:Breedings|Reprodu[cç][õo]es)\s*[:：]?\s*(\d)/i]);
  const nickname=pick([/(?:Nickname|Apelido)\s*[:：]\s*([^,;]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo)\b|$)/i]);
- return {species:species?.trim()||"",nickname:nickname?.trim()||"",sex:gender?(/female|f[eê]mea|♀/i.test(gender)?"F":"M"):"",ivs,breedings:breeding===null?"":Math.max(0,Math.min(5,Number(breeding)))};
+ const nature=pick([/(?:Nature|Natureza)\\s*[:：]?\\s*([A-Za-z]+)/i]);
+ const power=pick([/(?:Power|Poder)\\s*[:：]?\\s*(\\d{1,5})/i]);
+ return {species:species?.trim()||"",nickname:nickname?.trim()||"",sex:gender?(/female|f[eê]mea|♀/i.test(gender)?"F":"M"):"",ivs,breedings:breeding===null?"":Math.max(0,Math.min(5,Number(breeding))),nature:nature||"",power:power===null?"":Number(power)};
 }
 $("readImage").onclick=async()=>{
  const file=$("summaryImage").files[0];
@@ -323,14 +327,30 @@ $("readImage").onclick=async()=>{
   $("summaryPaste").value=combined;
   URL.revokeObjectURL(img.src);
   $("ocrStatus").textContent="Leitura concluída. "+(imageDetectedSex?"Sexo detectado.":"Sexo ainda não confirmado.");$("genderDiagnostic").textContent=genderDebug;
+  applyOcrToForm(combined);
  }catch(err){$("ocrStatus").textContent=err.message||"Falha ao ler a imagem."}
  finally{$("readImage").disabled=false}
 };
 $("summaryImage").onchange=e=>{
  const file=e.target.files[0],img=$("summaryImagePreview");
  if(!file){img.classList.add("hidden");return}
- img.src=URL.createObjectURL(file);img.classList.remove("hidden");$("ocrStatus").textContent="Print carregado. Clique em “Reconhecer texto do print”.";
+ img.src=URL.createObjectURL(file);img.classList.remove("hidden");
+ // Inicia o OCR automaticamente assim que a imagem é selecionada.
+ $("readImage").click();
 };
+function applyOcrToForm(raw){
+ const p=parseCopiedSummary(raw);
+ if(!p.sex&&imageDetectedSex)p.sex=imageDetectedSex;
+ if(p.species)$("species").value=p.species;
+ $("nickname").value=p.nickname||"";
+ if(p.sex)$("sex").value=p.sex;
+ if(p.ivs.length===6&&p.ivs.every(v=>Number.isInteger(v)&&v>=0&&v<=31))p.ivs.forEach((v,i)=>$("iv"+i).value=v);
+ if(p.breedings!=="")$("breedings").value=p.breedings;
+ if($("nature"))$("nature").value=p.nature||"";
+ if($("power"))$("power").value=p.power||"";
+ const missing=p.ivs.filter(v=>v===null).length;
+ $("parseStatus").textContent=(p.species?"Espécie preenchida. ":"Espécie não reconhecida. ")+(p.sex?"Sexo preenchido. ":"Sexo precisa ser conferido. ")+(missing?"Alguns IVs não foram reconhecidos; confira os campos.":"IVs preenchidos.")+" Confira os dados na caixa Adicionar Pokémon e clique em Adicionar à coleção.";
+}
 $("parseSummary").onclick=()=>{
  const p=parseCopiedSummary($("summaryPaste").value);
  if(!p.sex&&imageDetectedSex)p.sex=imageDetectedSex;
