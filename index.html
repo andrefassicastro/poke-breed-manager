@@ -233,7 +233,7 @@ function render(){ $("accounts").innerHTML=accounts.map(accountHTML).join(""); }
 function accountAt(el){return accounts[Number(el.dataset.account)]}
 function chooseSpecies(){return speciesList.length?speciesList.map(s=>s.name):[]}
 async function loadSpecies(){
- try{const r=await fetch(SPECIES_URL);if(!r.ok)throw Error();const d=await r.json();speciesList=d.results.map(x=>({name:x.name,id:Number(x.url.match(/(\d+)\/$/)?.[1]||0)})).filter(x=>x.id<=386&&!BREED_BLOCKED.has(x.name)&&!BABIES.has(x.name));}
+ try{const r=await fetch(SPECIES_URL);if(!r.ok)throw Error();const d=await r.json();speciesList=d.results.map(x=>({name:x.name,id:Number(x.url.match(/(\d+)\/$/)?.[1]||0)})).filter(x=>x.id<=386&&!BREED_BLOCKED.has(x.name)&&!BABIES.has(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));}
  catch{speciesList=[]}
 }
 function addPokemon(a,name,sex){name=name.trim();if(!name||!sex)return false;if(a.pokemon.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.sex===sex))return false;a.pokemon.push({id:uid(),name,sex});persist();render();return true}
