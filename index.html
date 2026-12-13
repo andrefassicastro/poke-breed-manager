@@ -212,11 +212,13 @@ function accountHTML(a,index){
  '<div class="account-head"><h2>⚠ '+safe(a.name)+'</h2><button class="btn secondary small-btn" data-action="rename" data-account="'+index+'">Renomear</button></div>'+
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Acasalamento</h3>'+
- a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Casal '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Registrado</span>':'')+'</div>'+
- '<div class="slot-grid"><select data-field="female" data-account="'+index+'" data-slot="'+si+'" '+(s.startedAt?'disabled':'')+'>'+monOptions(a,"F").replace('value="'+safe(s.female)+'"','value="'+safe(s.female)+'" selected')+'</select>'+
- '<select data-field="male" data-account="'+index+'" data-slot="'+si+'" '+(s.startedAt?'disabled':'')+'>'+monOptions(a,"M").replace('value="'+safe(s.male)+'"','value="'+safe(s.male)+'" selected')+'</select></div>'+
- '<div class="field" style="margin:9px 0 0"><label>Ração utilizada</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'" '+(s.startedAt?'disabled':'')+'>'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
- (s.startedAt?timerHTML(s.startedAt,86400000):'<button class="btn" style="width:100%;margin-top:10px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Acasalar (24h)</button>')+
+ a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Casal '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo acasalamento</span>')+'</div>'+
+ (s.startedAt?'<div class="breed-confirmed"><div><small>FÊMEA</small><b>'+safe(a.pokemon.find(p=>p.id===s.female)?.name||"Pokémon removido")+'</b></div><span class="breed-heart">♥</span><div><small>MACHO</small><b>'+safe(a.pokemon.find(p=>p.id===s.male)?.name||"Pokémon removido")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
+ '<div class="slot-grid"><div class="field"><label>♀ Fêmea</label><select data-field="female" data-account="'+index+'" data-slot="'+si+'">'+monOptions(a,"F").replace('value="'+safe(s.female)+'"','value="'+safe(s.female)+'" selected')+'</select></div>'+
+ '<div class="field"><label>♂ Macho</label><select data-field="male" data-account="'+index+'" data-slot="'+si+'">'+monOptions(a,"M").replace('value="'+safe(s.male)+'"','value="'+safe(s.male)+'" selected')+'</select></div></div>'+
+ '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
+ '<button class="btn" style="width:100%;margin-top:8px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Iniciar acasalamento · 24 horas</button>')+
+ (s.startedAt?timerHTML(s.startedAt,86400000):'')+
  (s.startedAt&&Date.now()-s.startedAt>=86400000?'<button class="btn secondary small-btn" data-action="reset-breed" data-account="'+index+'" data-slot="'+si+'">Finalizar e liberar casal</button>':'')+
  '</div>').join("")+
  '<h3 class="section-title">Incubadoras</h3>'+
@@ -288,4 +290,12 @@ main{max-width:1900px!important;width:100%}
   #accounts.accounts-grid{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
-</body></html>
+<style id="simple-breed-form">
+.slot{padding:14px}.slot .field label{font-size:11px;font-weight:800;letter-spacing:.04em;color:#c4d4e7}
+.slot-grid{align-items:start}.slot-grid .field{min-width:0}.slot-grid select{font-size:13px}
+.breed-confirmed{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;gap:8px;padding:13px;background:#091725;border:1px solid #30465e;border-radius:12px;text-align:center}
+.breed-confirmed>div{min-width:0}.breed-confirmed small{display:block;color:#91a8bf;font-size:9px;font-weight:850;letter-spacing:.12em;margin-bottom:4px}
+.breed-confirmed b{display:block;overflow-wrap:anywhere;font-size:14px}.breed-heart{color:#73e0bd;font-size:20px}
+.feed-summary{font-size:12px;color:#9aadc4;margin:9px 2px 0}.feed-summary b{color:#eaf5ff}
+@media(max-width:480px){.slot-grid{grid-template-columns:1fr 1fr}.breed-confirmed{gap:4px;padding:10px 6px}.breed-confirmed b{font-size:12px}}
+</style></body></html>
