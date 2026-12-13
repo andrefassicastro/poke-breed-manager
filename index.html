@@ -22,7 +22,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .note{padding:12px;border-radius:10px;background:#182b3d;color:#c2d2e4;font-size:13px;margin-top:12px}.empty{padding:25px;text-align:center;color:var(--muted)}
 .hidden{display:none!important}
 /* A importação automática mantém apenas o seletor de imagem e sua prévia; oculta a interface técnica antiga do OCR e o recorte de sexo. */
-#readImage,#ocrStatus,#summaryPaste,#genderDiagnostic,#genderCropPreview,#parseSummary,#parseStatus,#parsedPreview,label[for="summaryPaste"]{display:none!important}
+#readImage,#summaryPaste,#genderDiagnostic,#genderCropPreview,#parseSummary,#parsedPreview,label[for="summaryPaste"]{display:none!important}
+#ocrStatus,#parseStatus{display:inline-block!important;color:var(--accent);font-size:12px;min-height:18px}
 
 
 /* Painel visual da dupla enviada ao criador */
@@ -229,7 +230,21 @@ table{font-variant-numeric:tabular-nums}
 </main>
 <script>
 const KEY="poke-breed-manager-v1";
-let mons=JSON.parse(localStorage.getItem(KEY)||"[]");
+function readStoredJson(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)}catch{return fallback}}
+function validCollection(value){return Array.isArray(value)&&value.every(m=>m&&typeof m.species==="string"&&Array.isArray(m.ivs)&&m.ivs.length===6)}
+let mons=readStoredJson(KEY,[]);
+if(!validCollection(mons))mons=[];
+if(!mons.length){
+ const backup=readStoredJson("poke-breed-manager-backup-v1",[]);
+ if(validCollection(backup)&&backup.length)mons=backup;
+}
+if(!mons.length){
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);if(!key||[KEY,"poke-breed-manager-backup-v1","poke-breed-history-v1","poke-breed-active-pair"].includes(key))continue;
+  const candidate=readStoredJson(key,null);
+  if(validCollection(candidate)&&candidate.length){mons=candidate;break;}
+ }
+}
 let activePair=JSON.parse(localStorage.getItem("poke-breed-active-pair")||"null");
 const BREED_HISTORY_KEY="poke-breed-history-v1";
 let breedHistory=JSON.parse(localStorage.getItem(BREED_HISTORY_KEY)||"[]");
@@ -283,7 +298,7 @@ recoverUses();
 const $=id=>document.getElementById(id);
 const feeds={none:{name:"Sem alimentação",gain:.3,egg:50,shiny:0,up:50},basic:{name:"Basic Feed",gain:1.5,egg:75,shiny:.2,up:65},special:{name:"Special Feed",gain:2.4,egg:85,shiny:.4,up:75},premium:{name:"Premium Feed",gain:3.2,egg:95,shiny:1,up:85}};
 const total=m=>m.ivs.reduce((a,b)=>a+b,0);
-function save(){localStorage.setItem(KEY,JSON.stringify(mons));render()}
+function save(){const data=JSON.stringify(mons);try{localStorage.setItem("poke-breed-manager-backup-v1",data);localStorage.setItem(KEY,data)}catch(err){alert("Não foi possível salvar no navegador. Exporte sua coleção imediatamente para evitar perda de dados.");}render()}
 function render(){
  $("count").textContent=mons.length;
  $("eligible").textContent=mons.filter(m=>m.breedings>0&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)).length;
@@ -567,7 +582,7 @@ function applyOcrToForm(raw){
  if(p.ivs.length===6&&p.ivs.every(v=>Number.isInteger(v)&&v>=0&&v<=31))p.ivs.forEach((v,i)=>$("iv"+i).value=v);
  if(p.breedings!=="")$("breedings").value=p.breedings;
  const missing=p.ivs.filter(v=>v===null).length;
- $("parseStatus").textContent=(p.species?"Espécie preenchida. ":"Espécie não reconhecida. ")+(p.sex?"Sexo preenchido. ":"Sexo precisa ser conferido. ")+(missing?"Alguns IVs não foram reconhecidos; confira os campos.":"IVs preenchidos.")+" Confira os dados na caixa Adicionar Pokémon e clique em Adicionar à coleção.";
+ $("parseStatus").textContent=(p.species?"Espécie: "+p.species+". ":"Espécie não reconhecida. ")+(p.sex?"Sexo: "+p.sex+". ":"Sexo precisa ser conferido. ")+(missing?"IVs incompletos ("+(6-missing)+"/6). Confira os campos.":"IVs preenchidos: "+p.ivs.join(", ")+".")+" Confira os dados e clique em Adicionar à coleção.";
 }
 $("parseSummary").onclick=()=>{
  const p=parseCopiedSummary($("summaryPaste").value);
