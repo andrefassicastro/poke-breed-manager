@@ -152,17 +152,16 @@ function renderBlockedCatalog(){
 }
 function compatibility(a,b){
  const x=normSpecies(a.species),y=normSpecies(b.species);
- if(a.sex===b.sex)return null;
- if(x==="nidoran"&&y==="nidoran")return {kind:"nidoran",offspring:"Nidoran",label:"Nidoran♂ + Nidoran♀ · filhote 50% macho / 50% fêmea"};
+ if(a.sex!=="M"||b.sex!=="F")return null;
  if(isBlockedSpecies(a.species)||isBlockedSpecies(b.species))return null;
- if(x===y)return {kind:"same",offspring:babySpecies(a.species),label:"Mesma espécie · filhote na primeira forma"};
- const pair=[x,y].sort().join("|");
- const nidoranPairs=[
-  ["nidoran","nidoran"],["nidorino","nidorina"],["nidoking","nidoqueen"]
- ];
- const isNidoranFamily=nidoranPairs.some(p=>pair===p.slice().sort().join("|"));
- if(isNidoranFamily)return {kind:"nidoran",offspring:"Nidoran",label:"Exceção Nidoran · filhote 50% macho / 50% fêmea"};
- if(pair==="miltank|tauros")return {kind:"tauros",offspring:"Miltank",label:"Exceção Tauros + Miltank · filhote Miltank"};
+ if(x==="nidoran"&&y==="nidoran")return {kind:"nidoran",offspring:"Nidoran",label:"Nidoran♂ + Nidoran♀ · filhote 50% macho / 50% fêmea"};
+ if(x===y){
+  if(x==="tauros"||x==="miltank")return null;
+  return {kind:"same",offspring:babySpecies(a.species),label:"Mesma espécie · filhote na primeira forma"};
+ }
+ if(x==="nidorino"&&y==="nidorina")return {kind:"nidoran",offspring:"Nidoran",label:"Nidorino♂ + Nidorina♀ · filhote 50% macho / 50% fêmea"};
+ if(x==="nidoking"&&y==="nidoqueen")return {kind:"nidoran",offspring:"Nidoran",label:"Nidoking♂ + Nidoqueen♀ · filhote 50% macho / 50% fêmea"};
+ if(x==="tauros"&&y==="miltank")return {kind:"tauros",offspring:"Miltank",label:"Tauros♂ + Miltank♀ · filhote Miltank"};
  return null;
 }
 function renderPairs(){
@@ -201,7 +200,9 @@ $("pairs").addEventListener("click",e=>{const ids=e.target.dataset.startPair;if(
 $("pokemonForm").addEventListener("submit",e=>{
  e.preventDefault();const ivs=Array.from({length:6},(_,i)=>Number($("iv"+i).value));
  if(ivs.some(v=>!Number.isInteger(v)||v<0||v>31)){alert("Cada IV precisa ser um número inteiro entre 0 e 31.");return}
- mons.push({id:crypto.randomUUID(),species:$("species").value.trim(),nickname:$("nickname").value.trim(),sex:$("sex").value,ivs,breedings:Number($("breedings").value),notes:$("notes").value});
+ const species=$("species").value.trim(),sex=$("sex").value,norm=normSpecies(species);
+ if((norm==="tauros"&&sex!=="M")||(norm==="miltank"&&sex!=="F")){alert("No PokeAFK, Tauros é macho e Miltank é fêmea. Confira o sexo selecionado.");return}
+ mons.push({id:crypto.randomUUID(),species,nickname:$("nickname").value.trim(),sex,ivs,breedings:Number($("breedings").value),notes:$("notes").value});
  e.target.reset();for(let i=0;i<6;i++)$("iv"+i).value=20;$("breedings").value=5;save();
 });
 $("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if(id&&confirm("Remover este Pokémon da coleção?")){mons=mons.filter(m=>m.id!==id);save()}});
@@ -257,7 +258,9 @@ $("saveParsed").onclick=()=>{
  const species=$("parsedSpecies").value.trim(),ivs=$("parsedIvs").value.split(/[ ,;]+/).map(Number);
  const breeding=Number($("parsedBreedings").value);
  if(!species||!$("parsedSex").value||ivs.length!==6||ivs.some(v=>!Number.isInteger(v)||v<0||v>31)||!Number.isInteger(breeding)||breeding<0||breeding>5){alert("Confira espécie, sexo, os seis IVs (0–31) e as reproduções (0–5).");return}
- mons.push({id:crypto.randomUUID(),species,nickname:$("parsedNickname").value.trim(),sex:$("parsedSex").value,ivs,breedings,notes:"Importado do resumo copiado do PokeAFK.io"});
+ const norm=normSpecies(species),sex=$("parsedSex").value;
+ if((norm==="tauros"&&sex!=="M")||(norm==="miltank"&&sex!=="F")){alert("No PokeAFK, Tauros é macho e Miltank é fêmea. Corrija o sexo antes de salvar.");return}
+ mons.push({id:crypto.randomUUID(),species,nickname:$("parsedNickname").value.trim(),sex,ivs,breedings,notes:"Importado do resumo copiado do PokeAFK.io"});
  $("summaryPaste").value="";$("parsedPreview").classList.add("hidden");$("parseStatus").textContent="Pokémon adicionado à coleção.";save();
 };
 $("import").onclick=()=>$("importFile").click();
