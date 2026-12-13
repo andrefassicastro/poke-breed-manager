@@ -240,6 +240,23 @@ async function detectGenderFromImage(img,wordSets,species,progress){
  const preview=$("genderCropPreview");if(preview){preview.src=crop.toDataURL("image/png");preview.classList.remove("hidden");}
  return ocrSex||colorSex;
 }
+function extractIvsFromOcr(raw){
+ const lines=String(raw||"").replace(/\u00a0/g," ").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const statLabels=[/\bHP\b/i,/\b(?:ATQ|ATTACK|ATAQUE)\b/i,/\b(?:DEF|DEFENSE|DEFESA)\b/i,/\b(?:AT\.?\s*E\.?|SP\.?\s*ATK|SPECIAL ATTACK)\b/i,/\b(?:DF\.?\s*E\.?|DEF\.?\s*E\.?|SP\.?\s*DEF|SPECIAL DEFENSE)\b/i,/\b(?:VEL|SPEED|VELOCIDADE)\b/i];
+ const numbers=s=>(s.match(/\b\d{1,2}\b/g)||[]).map(Number).filter(n=>n>=0&&n<=31);
+ // Prioriza a linha de valores que vem logo depois dos seis nomes dos atributos.
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],hits=statLabels.filter(re=>re.test(line)).length;
+  if(hits<4)continue;
+  const last=Math.max(...statLabels.map(re=>{const m=[...line.matchAll(new RegExp(re.source,"ig"))];return m.length?m[m.length-1].index+ m[m.length-1][0].length:-1;}));
+  const tail=last>=0?line.slice(last):"";
+  const candidate=numbers([tail,...lines.slice(i+1,i+4)].join(" "));
+  if(candidate.length>=6)return candidate.slice(0,6);
+ }
+ // Sem cabeçalho legível, só aceita uma sequência de seis IVs na mesma linha.
+ for(let i=lines.length-1;i>=0;i--){const candidate=numbers(lines[i]);if(candidate.length===6)return candidate;}
+ return null;
+}
 function parseCopiedSummary(raw){
  const text=raw.replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
  const pick=(patterns)=>{for(const re of patterns){const m=text.match(re);if(m)return m[1]}return null};
@@ -256,12 +273,8 @@ function parseCopiedSummary(raw){
   /(?:DEF\.?\s*E\.?|Sp\.?\s*Def|Special Defense|Def\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i,
   /(?:VEL|Speed|Velocidade)\s*[:：]?\s*(\d{1,2})/i
  ];
- let ivs=aliases.map(re=>{const m=text.match(re);return m?Number(m[1]):null});
- if(ivs.some(v=>v===null)){
-  const withoutPower=text.replace(/(?:Poder|Power)\s*\d+/ig," ");
-  const nums=[...withoutPower.matchAll(/\b(\d{1,2})\b/g)].map(m=>Number(m[1])).filter(n=>n>=0&&n<=31);
-  if(nums.length>=6){const compact=nums.slice(-6);ivs=ivs.map((v,i)=>v===null?compact[i]:v);}
- }
+ let ivs=extractIvsFromOcr(raw)||aliases.map(re=>{const m=text.match(re);return m?Number(m[1]):null});
+ if(ivs.length!==6)ivs=[null,null,null,null,null,null];
  const breeding=pick([/(?:Breedings|Reprodu[cç][õo]es)\s*[:：]?\s*(\d)/i]);
  const nickname=pick([/(?:Nickname|Apelido)\s*[:：]\s*([^,;]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo)\b|$)/i]);
  return {species:species?.trim()||"",nickname:nickname?.trim()||"",sex:gender?(/female|f[eê]mea|♀/i.test(gender)?"F":"M"):"",ivs,breedings:breeding===null?"":Math.max(0,Math.min(5,Number(breeding)))};
