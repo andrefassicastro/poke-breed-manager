@@ -139,7 +139,25 @@ table{font-variant-numeric:tabular-nums}
 .optimizer-pair>.btn{width:100%;margin-top:8px}
 @media(max-width:520px){.optimizer-summary{gap:5px}.optimizer-summary>div{padding:9px 7px}.optimizer-summary b{font-size:16px}.optimizer-summary span{font-size:8px}.optimizer-parents{gap:5px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.optimizer-parent{padding:7px 5px;gap:5px;display:grid;justify-items:center;text-align:center}.optimizer-mon{width:58px;height:58px}.optimizer-mon img{width:56px;height:56px}.optimizer-parent-info{justify-items:center}.optimizer-parent-info b{font-size:11px}.optimizer-parent-info>span{font-size:9px}.optimizer-parent-info strong{font-size:14px}.optimizer-scoreline{gap:5px;padding:9px 7px}.optimizer-scoreline small{font-size:8px}.optimizer-scoreline strong{font-size:14px}.optimizer-stats{gap:8px}.optimizer-foot{gap:7px 10px}}
 
-</style></head><body>
+</style>
+<style>
+/* Quatro contas lado a lado em telas grandes */
+main{max-width:1800px}
+.accounts-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.account-card{padding:14px}
+.account-head{align-items:flex-start}
+.account-head h2{font-size:16px}
+.slot{padding:11px}
+.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(max-width:1200px){
+  .accounts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .accounts-grid{grid-template-columns:1fr}
+  .account-card{padding:13px}
+}
+</style>
+</head><body>
 <header><h1>Poké Breed Manager</h1><p>Controle de breeding, rações e incubação das suas contas.</p></header>
 <main>
  <div class="toolbar" style="justify-content:space-between"><div><h2>Contas do jogo</h2><span class="muted">Cada conta tem seus próprios Pokémon, dois espaços de acasalamento e incubadoras.</span></div><button class="btn secondary" id="exportData">Exportar backup</button></div>
