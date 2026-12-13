@@ -258,7 +258,18 @@ $("readImage").onclick=async()=>{
   header.width=canvas.width;header.height=headerHeight;
   header.getContext("2d").drawImage(canvas,0,0,canvas.width,headerHeight,0,0,header.width,header.height);
   const headerRead=await Tesseract.recognize(header,"eng",{logger:progress,tessedit_pageseg_mode:6});
-  const combined=[base.data.text||"",enhanced.data.text||"",headerRead.data.text||""].join("\n");
+  // Leitura dedicada aos símbolos de sexo (♂/♀), que são pequenos e costumam ser ignorados no texto corrido.
+  const genderCanvas=document.createElement("canvas");
+  genderCanvas.width=header.width*2;genderCanvas.height=header.height*2;
+  const genderCtx=genderCanvas.getContext("2d");
+  genderCtx.imageSmoothingEnabled=false;
+  genderCtx.drawImage(header,0,0,genderCanvas.width,genderCanvas.height);
+  const genderRead=await Tesseract.recognize(genderCanvas,"eng",{
+   logger:progress,
+   tessedit_pageseg_mode:11,
+   tessedit_char_whitelist:"♂♀"
+  });
+  const combined=[base.data.text||"",enhanced.data.text||"",headerRead.data.text||"",genderRead.data.text||""].join("\n");
   $("summaryPaste").value=combined;
   URL.revokeObjectURL(img.src);
   $("ocrStatus").textContent="Leitura concluída em duas passagens. O nome, o sexo e os IVs serão identificados quando estiverem legíveis; confira antes de salvar.";
