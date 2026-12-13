@@ -303,7 +303,8 @@ $("readImage").onclick=async()=>{
   });
   const combined=[base.data.text||"",enhanced.data.text||"",headerRead.data.text||"",genderRead.data.text||""].join("\n");
   const detectedSpecies=parseCopiedSummary(combined).species;
-  imageDetectedSex=await detectGenderFromImage(img,[base.data.words,enhanced.data.words,headerRead.data.words],detectedSpecies,progress);
+  const scaleWords=(list,factor)=> (list||[]).map(w=>({...w,bbox:{x0:w.bbox.x0/factor,y0:w.bbox.y0/factor,x1:w.bbox.x1/factor,y1:w.bbox.y1/factor}}));
+  imageDetectedSex=await detectGenderFromImage(img,[base.data.words,scaleWords(enhanced.data.words,3),scaleWords(headerRead.data.words,3)],detectedSpecies,progress);
   $("summaryPaste").value=combined;
   URL.revokeObjectURL(img.src);
   $("ocrStatus").textContent="Leitura concluída. "+(imageDetectedSex?"Sexo detectado.":"Sexo ainda não confirmado.");$("genderDiagnostic").textContent=genderDebug;
