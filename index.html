@@ -209,7 +209,7 @@ function accountHTML(a,index){
  const breedingStatus=a.slots.some(s=>s.startedAt&&Date.now()-s.startedAt<86400000)?"Breed em andamento":"Nenhum breed em andamento";
  const eggStatus=activeEggs?"Há ovo chocando":"Sem ovo chocando";
  return '<section class="account-card" data-account="'+index+'">'+
- '<div class="account-head"><h2>⚠ '+safe(a.name)+'</h2><button class="btn secondary small-btn" data-action="rename" data-account="'+index+'">Renomear</button></div>'+
+ '<div class="account-head"><h2>'+safe(a.name)+'</h2><button class="btn secondary small-btn" data-action="rename" data-account="'+index+'">Renomear</button></div>'+
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Breed</h3>'+
  a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b><div style="display:flex;align-items:center;gap:8px">'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+(si>0?'<button class="btn danger small-btn" data-action="remove-breed" data-account="'+index+'" data-slot="'+si+'">Apagar</button>':'')+'</div></div>'+
