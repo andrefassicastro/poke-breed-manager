@@ -186,6 +186,15 @@ table{font-variant-numeric:tabular-nums}
 <div id="emptyCollection" class="empty">Cadastre seus Pokémon para começar a otimização.</div>
 </section>
 </div>
+<section class="panel" id="quickBreedSetup" style="margin-top:18px">
+<h2>Registrar novo breeding</h2>
+<p class="muted">Escolha os dois Pokémon. A lista inclui espécies das gerações 1 a 3 que podem breedar.</p>
+<div class="breed-parents" style="grid-template-columns:1fr 1fr">
+ <div class="field"><label for="breedPokemonA">Pokémon 1</label><select id="breedPokemonA"><option value="">Carregando Pokémon...</option></select></div>
+ <div class="field"><label for="breedPokemonB">Pokémon 2</label><select id="breedPokemonB"><option value="">Carregando Pokémon...</option></select></div>
+</div>
+<div class="muted" id="breedCatalogStatus" aria-live="polite">Carregando catálogo da PokéAPI...</div>
+</section>
 <div class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="optimizer">✦ Otimizador</button><button class="tab" data-tab="history">◷ Histórico</button><button class="tab" data-tab="rules">▤ Regras e probabilidades</button></div>
 <section id="optimizer" class="panel">
 <div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Somente mesma espécie, exceto as três combinações especiais. O ranking compara os seis IVs individualmente.</span></div>
@@ -603,8 +612,30 @@ $("saveParsed").onclick=()=>{
 };
 $("import").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||data.some(m=>!m.species||!Array.isArray(m.ivs)||m.ivs.length!==6))throw Error();mons=data.map(m=>({...m,id:m.id||crypto.randomUUID()}));save()}catch{alert("Arquivo inválido.")}e.target.value=""};
+async function populateBreedPokemonSelectors(){
+ const a=$("breedPokemonA"),b=$("breedPokemonB"),status=$("breedCatalogStatus");
+ const blocked=new Set([...BREEDING_BLOCKED.legendary,...BREEDING_BLOCKED.genderless,...BREEDING_BLOCKED.singleSex].map(normSpecies));
+ const baby=new Set(["Pichu","Cleffa","Igglybuff","Togepi","Tyrogue","Smoochum","Elekid","Magby","Azurill","Wynaut"].map(normSpecies));
+ try{
+  const response=await fetch("https://pokeapi.co/api/v2/pokemon-species?limit=386");
+  if(!response.ok)throw new Error("Catálogo indisponível");
+  const data=await response.json();
+  const options=data.results.map(item=>{
+   const id=Number(item.url.match(/pokemon-species\/(\d+)/)?.[1]||0);
+   return {id,name:item.name};
+  }).filter(x=>x.id>=1&&x.id<=386&&!blocked.has(normSpecies(x.name))&&!baby.has(normSpecies(x.name)));
+  const markup='<option value="">Selecione um Pokémon</option>'+options.map(x=>'<option value="'+esc(x.name)+'">'+x.name.split("-").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" ")+'</option>').join("");
+  a.innerHTML=markup;b.innerHTML=markup;
+  status.textContent=options.length+" espécies disponíveis · Gerações 1 a 3.";
+ }catch(error){
+  a.innerHTML='<option value="">Não foi possível carregar</option>';
+  b.innerHTML='<option value="">Não foi possível carregar</option>';
+  status.textContent="Não foi possível carregar o catálogo. Verifique a conexão e atualize a página.";
+ }
+}
 renderBlockedCatalog();
 render();
+populateBreedPokemonSelectors();
 renderBreedHistory();
 setInterval(()=>{recoverUses();render();},60000);
 </script></body></html>
