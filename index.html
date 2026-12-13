@@ -240,7 +240,7 @@ const breedSpriteIds=new Map();
 function breedSpriteSlug(species){
  const aliases={"nidoran♀":"nidoran-f","nidoran female":"nidoran-f","nidoran♂":"nidoran-m","nidoran male":"nidoran-m","mr. mime":"mr-mime","mime jr.":"mime-jr","farfetch'd":"farfetchd"};
  const key=String(species||"").trim().toLowerCase();
- return aliases[key]||normSpecies(species).replace(/\\s+/g,"-");
+ return aliases[key]||normSpecies(species).replace(/\s+/g,"-");
 }
 async function resolveBreedSprite(img){
  const slug=img.dataset.speciesSlug;if(!slug)return;
@@ -252,18 +252,13 @@ async function resolveBreedSprite(img){
  const id=breedSpriteIds.get(slug);
  img.src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/"+id+".png";
 }
-function breedSpriteSlug(species){
- let slug=normSpecies(species).replace(/\s+/g,"-");
- if(slug==="nidoran")return "nidoran-f";
- return slug;
-}
 function breedParentCard(m){
  if(!m)return '<div class="breed-parent"><div class="breed-sprite-fallback">❔</div><div class="breed-parent-name">Pokémon não encontrado</div></div>';
  const names=["HP","ATQ","DEF","AT.E","DF.E","VEL"];
  const stats=m.ivs.map((v,i)=>'<div class="breed-iv">'+names[i]+'<b>'+Number(v)+'/31</b></div>').join("");
  const sex=m.sex==="M"?"♂ Macho":m.sex==="F"?"♀ Fêmea":"Sem gênero";
  const slug=breedSpriteSlug(m.species);
- return '<div class="breed-parent"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/1.png" data-species-slug="'+esc(slug)+'" alt="'+esc(m.species)+'" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">><div class="breed-sprite-fallback" style="display:none">🐾</div><div class="breed-parent-name">'+esc(m.nickname||m.species)+'</div><div class="breed-parent-meta">'+esc(m.species)+' · '+sex+'</div><div class="breed-parent-total">'+aTotalSafe(m)+'<span style="font-size:11px;color:var(--muted)">/186</span></div><div class="breed-iv-grid">'+stats+'</div><div class="breed-uses">Usos restantes: '+Number(m.breedings||0)+'/5</div></div>';
+ return '<div class="breed-parent"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/1.png" data-species-slug="'+esc(slug)+'" alt="'+esc(m.species)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><div class="breed-sprite-fallback" style="display:none">🐾</div><div class="breed-parent-name">'+esc(m.nickname||m.species)+'</div><div class="breed-parent-meta">'+esc(m.species)+' · '+sex+'</div><div class="breed-parent-total">'+aTotalSafe(m)+'<span style="font-size:11px;color:var(--muted)">/186</span></div><div class="breed-iv-grid">'+stats+'</div><div class="breed-uses">Usos restantes: '+Number(m.breedings||0)+'/5</div></div>';
 }
 function renderActivePair(){
  const el=$("activePairPanel");if(!el)return;
