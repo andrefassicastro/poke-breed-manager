@@ -24,6 +24,30 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 /* A importação automática mantém apenas o seletor de imagem e sua prévia; oculta a interface técnica antiga do OCR e o recorte de sexo. */
 #readImage,#ocrStatus,#summaryPaste,#genderDiagnostic,#genderCropPreview,#parseSummary,#parseStatus,#parsedPreview,label[for="summaryPaste"]{display:none!important}
 
+
+/* Painel visual da dupla enviada ao criador */
+.active-breed{padding:18px;background:linear-gradient(135deg,#142b38,#111d2d 65%,#1d2637);border:1px solid #397e6c;border-radius:18px;margin-bottom:16px;box-shadow:0 12px 30px #0003}
+.active-breed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.active-breed-title{font-size:17px;font-weight:800;display:flex;align-items:center;gap:9px}
+.breed-status{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:99px;background:#183d35;color:#a9f5d8;font-size:12px;font-weight:750}
+.breed-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#65d6b0;box-shadow:0 0 10px #65d6b0}
+.breed-parents{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:10px;align-items:stretch}
+.breed-parent{min-width:0;padding:14px;background:#0b1725;border:1px solid #30445a;border-radius:14px;text-align:center}
+.breed-parent img{width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 7px 8px #0006)}
+.breed-sprite-fallback{height:104px;display:grid;place-items:center;font-size:54px}
+.breed-parent-name{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.breed-parent-meta{color:var(--muted);font-size:12px;margin-top:3px}
+.breed-parent-total{font-size:20px;font-weight:850;color:var(--gold);margin:8px 0 5px}
+.breed-iv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:10px;text-align:left}
+.breed-iv{padding:5px 6px;border-radius:7px;background:#17283a;font-size:10px;color:var(--muted)}
+.breed-iv b{display:block;color:var(--text);font-size:12px}
+.breed-uses{font-size:11px;color:#b9ffe7;margin-top:9px}
+.breed-plus{display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--accent)}
+.breed-timer{margin-top:13px;padding:12px 14px;border:1px solid #344c5d;border-radius:12px;background:#0c1927;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.breed-timer strong{font-size:20px;font-variant-numeric:tabular-nums;color:#b9ffe7}
+.breed-timer small{display:block;color:var(--muted);font-size:11px}
+@media(max-width:520px){.breed-parents{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:5px}.breed-parent{padding:9px 6px}.breed-parent img,.breed-sprite-fallback{width:76px;height:76px}.breed-sprite-fallback{font-size:42px}.breed-parent-name{font-size:13px}.breed-iv-grid{gap:3px}.breed-iv{padding:4px;font-size:9px}.breed-iv b{font-size:11px}}
+
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:21px}main{margin-top:16px}}
 </style></head>
 <body>
@@ -218,7 +242,30 @@ function renderPairs(){
  }).join(""):'<div class="empty">Nenhum casal compatível disponível. Confira sexo, espécie e usos restantes. As exceções conhecidas Nidoran e Tauros + Miltank também são consideradas.</div>';
 }
 function aTotalSafe(m){return m.ivs.reduce((sum,v)=>sum+Number(v),0)}
-function renderActivePair(){const el=$("activePairPanel");if(!el)return;if(!activePair){el.classList.add("hidden");el.innerHTML="";return;}const a=mons.find(m=>m.id===activePair.a),b=mons.find(m=>m.id===activePair.b),remaining=activePair.startedAt+86400000-Date.now();el.classList.remove("hidden");el.innerHTML="<b>Dupla registrada no criador:</b> "+esc(a?.species||"Pokémon")+" + "+esc(b?.species||"Pokémon")+". "+(remaining>0?"Tempo aproximado restante: "+Math.ceil(remaining/3600000)+" h.":"As 24 horas terminaram. Registre o resultado no criador.")+(remaining<=0?' <button class="btn" id="finishPair">Registrar resultado</button>':"");const finish=$("finishPair");if(finish)finish.onclick=()=>{const gotEgg=confirm("O criador entregou um ovo? OK = sim; Cancelar = não.");const now=Date.now();[a,b].filter(Boolean).forEach(m=>m.lastReturnedAt=now);activePair=null;saveActivePair();save();alert(gotEgg?"Ovo registrado. A incubação deve ser acompanhada no jogo.":"Sem ovo. Os dois Pokémon foram devolvidos ao PC.");};}
+function breedSpriteSlug(species){
+ let slug=normSpecies(species).replace(/\s+/g,"-");
+ if(slug==="nidoran")return "nidoran-f";
+ return slug;
+}
+function breedParentCard(m){
+ if(!m)return '<div class="breed-parent"><div class="breed-sprite-fallback">❔</div><div class="breed-parent-name">Pokémon não encontrado</div></div>';
+ const names=["HP","ATQ","DEF","AT.E","DF.E","VEL"];
+ const stats=m.ivs.map((v,i)=>'<div class="breed-iv">'+names[i]+'<b>'+Number(v)+'/31</b></div>').join("");
+ const sex=m.sex==="M"?"♂ Macho":m.sex==="F"?"♀ Fêmea":"Sem gênero";
+ const slug=breedSpriteSlug(m.species);
+ return '<div class="breed-parent"><img src="https://img.pokemondb.net/sprites/home/normal/'+encodeURIComponent(slug)+'.png" alt="'+esc(m.species)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><div class="breed-sprite-fallback" style="display:none">🐾</div><div class="breed-parent-name">'+esc(m.nickname||m.species)+'</div><div class="breed-parent-meta">'+esc(m.species)+' · '+sex+'</div><div class="breed-parent-total">'+aTotalSafe(m)+'<span style="font-size:11px;color:var(--muted)">/186</span></div><div class="breed-iv-grid">'+stats+'</div><div class="breed-uses">Usos restantes: '+Number(m.breedings||0)+'/5</div></div>';
+}
+function renderActivePair(){
+ const el=$("activePairPanel");if(!el)return;
+ if(!activePair){el.classList.add("hidden");el.innerHTML="";return;}
+ const a=mons.find(m=>m.id===activePair.a),b=mons.find(m=>m.id===activePair.b);
+ const remaining=activePair.startedAt+86400000-Date.now(),done=remaining<=0;
+ const countdown=done?"Concluído":Math.floor(remaining/3600000)+"h "+Math.floor((remaining%3600000)/60000)+"min";
+ el.classList.remove("hidden");el.className="active-breed";
+ el.innerHTML='<div class="active-breed-head"><div class="active-breed-title">🥚 Pokémon no criador</div><span class="breed-status">'+(done?"Prazo concluído":"Em andamento")+'</span></div><div class="breed-parents">'+breedParentCard(a)+'<div class="breed-plus">+</div>'+breedParentCard(b)+'</div><div class="breed-timer"><div><small>Tempo de cruzamento · 24 horas</small><strong>'+countdown+'</strong></div>'+(done?'<button class="btn" id="finishPair">Registrar resultado</button>':'<span class="muted">A dupla está reservada até o fim do processo.</span>')+'</div>';
+ const finish=$("finishPair");
+ if(finish)finish.onclick=()=>{const gotEgg=confirm("O criador entregou um ovo? OK = sim; Cancelar = não.");const now=Date.now();[a,b].filter(Boolean).forEach(m=>m.lastReturnedAt=now);activePair=null;saveActivePair();save();alert(gotEgg?"Ovo registrado. A incubação deve ser acompanhada no jogo.":"Sem ovo. Os dois Pokémon foram devolvidos ao PC.");};
+}
 $("pairs").addEventListener("click",e=>{const ids=e.target.dataset.startPair;if(!ids||activePair)return;const [aid,bid]=ids.split("|"),a=mons.find(m=>m.id===aid),b=mons.find(m=>m.id===bid);if(!a||!b||a.breedings<1||b.breedings<1)return;if(!confirm("Registrar envio desta dupla? O jogo consome 1 uso de cada Pokémon e os mantém com o criador por 24 horas."))return;a.breedings--;b.breedings--;activePair={a:aid,b:bid,startedAt:Date.now()};saveActivePair();save();});
 
 $("pokemonForm").addEventListener("submit",e=>{
