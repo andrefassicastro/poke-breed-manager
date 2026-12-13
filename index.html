@@ -275,4 +275,17 @@ $("exportData").onclick=()=>{const blob=new Blob([JSON.stringify(accounts,null,2
 $("accounts").addEventListener("submit",e=>{const form=e.target.closest(".pokemon-entry");if(!form)return;e.preventDefault();const a=accounts[Number(form.closest(".account-card").dataset.account)];const data=new FormData(form);addPokemon(a,String(data.get("species")||""),String(data.get("sex")||""));});
 render();loadSpecies().then(()=>render());
 setInterval(()=>render(),1000);
-</script></body></html>
+</script>
+<style id="four-accounts-layout-final">
+/* Sobrescreve as regras antigas do layout que limitavam a grade a duas colunas. */
+main{max-width:1900px!important;width:100%}
+#accounts.accounts-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+#accounts .account-card{min-width:0!important;width:100%}
+@media(max-width:1050px){
+  #accounts.accounts-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:620px){
+  #accounts.accounts-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+</body></html>
