@@ -204,15 +204,16 @@ function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math
 function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'"><span>'+(done?"<b>Tempo concluído</b>":"<span class=\"muted\">Tempo restante</span>")+'</span><strong>'+fmt(left)+'</strong></div>'}
 function monOptions(selected){return '<option value="">Escolher Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'" '+(p.name===selected?'selected':'')+'>'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")}
 function accountHTML(a,index){
- const activeEggs=a.eggs.some(e=>Date.now()-e.startedAt<e.hours*3600000);
- const breedingStatus=a.slots.some(s=>s.startedAt&&Date.now()-s.startedAt<86400000)?"Breed em andamento":"Nenhum breed em andamento";
+ a=a&&typeof a==="object"?a:{};const slots=Array.isArray(a.slots)?a.slots:[];const eggs=Array.isArray(a.eggs)?a.eggs.filter(e=>e&&typeof e==="object"):[];
+ const activeEggs=eggs.some(e=>Number(e.startedAt)>0&&Date.now()-Number(e.startedAt)<Number(e.hours||0)*3600000);
+ const breedingStatus=slots.some(s=>s&&s.startedAt&&Date.now()-s.startedAt<86400000)?"Breed em andamento":"Nenhum breed em andamento";
  const eggStatus=activeEggs?"Há ovo chocando":"Sem ovo chocando";
  return '<section class="account-card" data-account="'+index+'">'+
  '<div class="account-head"><h2>⚠ '+safe(a.name)+'</h2><button class="btn secondary small-btn" data-action="rename" data-account="'+index+'">Renomear</button></div>'+
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Breed</h3>'+
- a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+'</div>'+
- (s.startedAt?'<div class="breed-confirmed" style="grid-template-columns:1fr"><div><small>POKÉMON</small><b>'+safe(a.pokemon.find(p=>p.id===s.pokemon)?.name||s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
+ slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+'</div>'+
+ (s.startedAt?'<div class="breed-confirmed" style="grid-template-columns:1fr"><div><small>POKÉMON</small><b>'+safe(s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
  '<div class="field"><label>Qual Pokémon vai fazer o breed?</label><select data-field="pokemon" data-account="'+index+'" data-slot="'+si+'">'+monOptions(s.pokemon)+'</select></div>'+
  '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
  '<button class="btn" style="width:100%;margin-top:8px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Iniciar breed · 24 horas</button>')+
@@ -220,7 +221,7 @@ function accountHTML(a,index){
  (s.startedAt&&Date.now()-s.startedAt>=86400000?'<button class="btn secondary small-btn" data-action="reset-breed" data-account="'+index+'" data-slot="'+si+'">Finalizar e liberar Pokémon</button>':'')+
  '</div>').join("")+
  '<h3 class="section-title">Incubadoras</h3>'+
- (a.eggs.length?a.eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
+ (eggs.length?eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
  '<button class="btn secondary" data-action="add-egg" data-account="'+index+'">＋ Adicionar ovo</button>'+
  '</section>'+
 }
@@ -250,8 +251,7 @@ function handleAction(btn){
   const female=lines[0].replace(/[♀F]\s*$/i,"").trim(),male=lines[1].replace(/[♂M]\s*$/i,"").trim();
   addPokemon(a,female,"F");addPokemon(a,male,"M");break}
  case "start-breed":
-  if(!slot.female||!slot.male){alert("Escolha uma fêmea e um macho.");return}
-  if(slot.female===slot.male){alert("Escolha dois Pokémon diferentes.");return}
+  if(!slot||!slot.pokemon){alert("Escolha um Pokémon para iniciar o breed.");return}
   slot.startedAt=Date.now();persist();render();break;
  case "reset-breed":
   if(confirm("Finalizar este ciclo e liberar o casal?")){slot.startedAt=null;slot.pokemon="";persist();render()}break;
