@@ -209,6 +209,21 @@ $("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if
 $("search").addEventListener("input",render);$("feed").addEventListener("change",renderPairs);$("objective").addEventListener("change",renderPairs);
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("optimizer").classList.toggle("hidden",b.dataset.tab!=="optimizer");$("rules").classList.toggle("hidden",b.dataset.tab!=="rules")}));
 $("export").onclick=()=>{const blob=new Blob([JSON.stringify(mons,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="minha-colecao-pokeafk.json";a.click();URL.revokeObjectURL(a.href)};
+let imageDetectedSex="";
+function detectGenderByColor(img,words,species){
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]/g,"");
+ const target=norm(species);
+ const word=(words||[]).find(w=>norm(w.text)===target&&w.confidence>25);
+ if(!word)return "";
+ const c=document.createElement("canvas"),ctx=c.getContext("2d");c.width=img.naturalWidth;c.height=img.naturalHeight;ctx.drawImage(img,0,0);
+ const h=Math.max(8,word.bbox.y1-word.bbox.y0),x0=Math.max(0,Math.floor(word.bbox.x1-1));
+ const x1=Math.min(c.width,Math.ceil(word.bbox.x1+Math.max(24,h*2.2)));
+ const y0=Math.max(0,Math.floor(word.bbox.y0-h*.35)),y1=Math.min(c.height,Math.ceil(word.bbox.y1+h*.35));
+ if(x1<=x0||y1<=y0)return "";
+ const p=ctx.getImageData(x0,y0,x1-x0,y1-y0).data;let blue=0,pink=0;
+ for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2],max=Math.max(r,g,b),min=Math.min(r,g,b);if(max<85||max-min<28)continue;if(b>r*1.18&&b>g*1.05)blue++;if(r>g*1.18&&b>g*1.08&&r>95)pink++;}
+ if(blue+pink<3)return "";if(blue>pink*1.35)return "M";if(pink>blue*1.35)return "F";return "";
+}
 function parseCopiedSummary(raw){
  const text=raw.replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
  const pick=(patterns)=>{for(const re of patterns){const m=text.match(re);if(m)return m[1]}return null};
@@ -245,6 +260,7 @@ $("readImage").onclick=async()=>{
    await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Não foi possível carregar o mecanismo OCR. Verifique sua conexão."));document.head.appendChild(s)});
   }
   const progress=m=>{if(m.status==="recognizing text")$("ocrStatus").textContent="Lendo imagem: "+Math.round((m.progress||0)*100)+"%"};
+  imageDetectedSex="";
   const base=await Tesseract.recognize(file,"eng",{logger:progress});
   // Segunda leitura ampliada e com contraste melhora o nome e o símbolo de sexo no cabeçalho do cartão.
   const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=URL.createObjectURL(file)});
@@ -270,6 +286,8 @@ $("readImage").onclick=async()=>{
    tessedit_char_whitelist:"♂♀"
   });
   const combined=[base.data.text||"",enhanced.data.text||"",headerRead.data.text||"",genderRead.data.text||""].join("\n");
+  const detectedSpecies=parseCopiedSummary(combined).species;
+  imageDetectedSex=detectGenderByColor(img,base.data.words,detectedSpecies);
   $("summaryPaste").value=combined;
   URL.revokeObjectURL(img.src);
   $("ocrStatus").textContent="Leitura concluída em duas passagens. O nome, o sexo e os IVs serão identificados quando estiverem legíveis; confira antes de salvar.";
@@ -283,10 +301,11 @@ $("summaryImage").onchange=e=>{
 };
 $("parseSummary").onclick=()=>{
  const p=parseCopiedSummary($("summaryPaste").value);
+ if(!p.sex&&imageDetectedSex)p.sex=imageDetectedSex;
  const missing=p.ivs.map((v,i)=>v===null?i:null).filter(v=>v!==null);
  if(missing.length){$("parseStatus").textContent="Não consegui reconhecer todos os seis IVs. Preencha-os no formato indicado ou cadastre manualmente.";$("parsedPreview").classList.add("hidden");return}
  $("parsedSpecies").value=p.species;$("parsedNickname").value=p.nickname;$("parsedSex").value=p.sex;$("parsedIvs").value=p.ivs.join(", ");$("parsedBreedings").value=p.breedings;
- $("parseStatus").textContent="Resumo lido. Confira os dados antes de salvar.";$("parsedPreview").classList.remove("hidden");
+ $("parseStatus").textContent=p.sex?"Sexo identificado pela imagem. Confira os dados antes de salvar.":"Sexo não confirmado pela imagem; selecione manualmente.";$("parsedPreview").classList.remove("hidden");
 };
 $("saveParsed").onclick=()=>{
  const species=$("parsedSpecies").value.trim(),ivs=$("parsedIvs").value.split(/[ ,;]+/).map(Number);
