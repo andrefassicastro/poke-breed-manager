@@ -101,6 +101,43 @@ table{font-variant-numeric:tabular-nums}
 @media(max-width:760px){header{padding:26px 18px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:14px 10px}.stat strong{font-size:23px}.stat span{font-size:9px}.panel{padding:16px}.tabs{top:0}}
 @media(max-width:480px){main{padding-left:12px;padding-right:12px}.stats{gap:6px}.stat strong{font-size:20px}.stat span{font-size:8px;letter-spacing:.04em}.tabs{gap:5px}.tab{font-size:12px;padding:10px 6px}#collection{grid-template-columns:1fr}}
 
+
+/* Otimizador visual: comparação direta dos pais e dos atributos */
+.optimizer-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:4px 0 14px}
+.optimizer-summary>div{padding:12px 14px;border:1px solid #30465e;border-radius:12px;background:#0d1b2b}
+.optimizer-summary b{display:block;font-size:20px;color:#eaf5ff}
+.optimizer-summary span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.optimizer-pair{padding:16px;margin:12px 0;background:linear-gradient(145deg,#15283d,#0d1a2a);border-color:#30475f}
+.optimizer-pair.top-pair{border-color:#6b956f;box-shadow:0 0 0 1px #73e0bd16,0 12px 30px #0003}
+.optimizer-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.optimizer-rank{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--gold)}
+.optimizer-parents{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:10px;align-items:center}
+.optimizer-parent{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;background:#0a1726;border:1px solid #2b4058;border-radius:13px}
+.optimizer-mon{width:72px;height:72px;flex:none;display:grid;place-items:center;position:relative;border-radius:12px;background:radial-gradient(circle,#25435a,#122337 70%);font-size:30px}
+.optimizer-mon img{width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 5px 6px #0008)}
+.optimizer-mon span{position:absolute;pointer-events:none}
+.optimizer-parent-info{display:grid;gap:2px;min-width:0}
+.optimizer-parent-info small{font-size:9px;color:var(--accent);font-weight:900;letter-spacing:.1em}
+.optimizer-parent-info b{font-size:13px;overflow-wrap:anywhere}
+.optimizer-parent-info>span{font-size:10px;color:var(--muted)}
+.optimizer-parent-info strong{font-size:16px;color:var(--gold);margin-top:2px}
+.optimizer-plus{text-align:center;color:var(--accent);font-weight:900;font-size:22px}
+.optimizer-scoreline{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;padding:11px;background:#0a1726;border-radius:11px}
+.optimizer-scoreline>div{display:grid;gap:2px}
+.optimizer-scoreline small{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.06em}
+.optimizer-scoreline strong{font-size:17px;color:#f2f7ff}
+.optimizer-scoreline em{font-style:normal;font-size:10px;color:var(--muted)}
+.optimizer-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 12px;margin:13px 0}
+.pair-stat>div:first-child{display:flex;justify-content:space-between;gap:5px;font-size:10px}
+.pair-stat span{color:var(--muted);font-weight:750}
+.pair-stat b{color:#e8f4ff;font-variant-numeric:tabular-nums}
+.pair-stat-track{height:5px;margin-top:4px;background:#26394e;border-radius:99px;overflow:hidden}
+.pair-stat-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4b9d88,#9be8c9)}
+.optimizer-foot{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;border-top:1px solid #ffffff12;color:var(--muted);font-size:11px}
+.optimizer-foot b{color:#dcecff}
+.optimizer-pair>.btn{width:100%;margin-top:8px}
+@media(max-width:520px){.optimizer-summary{gap:5px}.optimizer-summary>div{padding:9px 7px}.optimizer-summary b{font-size:16px}.optimizer-summary span{font-size:8px}.optimizer-parents{gap:5px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.optimizer-parent{padding:7px 5px;gap:5px;display:grid;justify-items:center;text-align:center}.optimizer-mon{width:58px;height:58px}.optimizer-mon img{width:56px;height:56px}.optimizer-parent-info{justify-items:center}.optimizer-parent-info b{font-size:11px}.optimizer-parent-info>span{font-size:9px}.optimizer-parent-info strong{font-size:14px}.optimizer-scoreline{gap:5px;padding:9px 7px}.optimizer-scoreline small{font-size:8px}.optimizer-scoreline strong{font-size:14px}.optimizer-stats{gap:8px}.optimizer-foot{gap:7px 10px}}
+
 </style></head>
 <body>
 <header><h1>Poké Breed Manager</h1><p>Seu centro de breeding: organize a coleção, compare combinações e acompanhe cada ciclo de 24 horas.</p></header>
@@ -261,31 +298,26 @@ function compatibility(a,b){
  return null;
 }
 function renderPairs(){
- const feedKey=$("feed").value, feed=feeds[feedKey];
- const pairs=[];
+ const feedKey=$("feed").value,feed=feeds[feedKey],pairs=[];
  const eligible=mons.filter(m=>m.breedings>0&&Array.isArray(m.ivs)&&m.ivs.length===6&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)&&(!activePair||![activePair.a,activePair.b].includes(m.id)));
  const males=eligible.filter(m=>m.sex==="M"),females=eligible.filter(m=>m.sex==="F");
  for(const male of males)for(const female of females){
   const match=compatibility(male,female);if(!match)continue;
   const aTotal=total(male),bTotal=total(female),avg=(aTotal+bTotal)/2;
-  const statA=male.ivs.map(Number),statB=female.ivs.map(Number);
-  const statAvgs=statA.map((v,i)=>(v+statB[i])/2);
-  const weakestStat=Math.min(...statAvgs);
-  const expected=Math.min(186,avg+feed.gain);
-  const weaker=Math.min(aTotal,bTotal);
-  const ceiling=Math.min(186,weaker+1);
+  const statA=male.ivs.map(Number),statB=female.ivs.map(Number),statAvgs=statA.map((v,i)=>(v+statB[i])/2);
+  const weakestStat=Math.min(...statAvgs),expected=Math.min(186,avg+feed.gain),weaker=Math.min(aTotal,bTotal),ceiling=Math.min(186,weaker+1);
   pairs.push({a:male,b:female,match,avg,expected,ceiling,weaker,statAvgs,weakestStat});
  }
  pairs.sort((x,y)=>y.avg-x.avg||y.weakestStat-x.weakestStat);
- const statNames=["HP","Ataque","Defesa","Atq. Esp.","Def. Esp.","Velocidade"];
- $("pairs").innerHTML=pairs.length?pairs.slice(0,40).map((p,i)=>{
-  const targetChance=Number.isInteger(p.avg)?({152:[.8,1.7,2.5,3.3],155:[3.3,6.7,10,13.3],158:[14,21,27,33],160:[32,43,51,59],162:[50,65,75,85]})[p.avg]:null;
-  const feedIndex={none:0,basic:1,special:2,premium:3}[feedKey];
-  const tierText=targetChance?'<p>Chance publicada de Tier 1 (163+): <b>'+targetChance[feedIndex]+'%</b></p>':'';
-  const stats=p.statAvgs.map((v,j)=>'<span style="display:inline-block;margin:2px 7px 2px 0">'+statNames[j]+': <b>'+v.toFixed(1)+'</b> <span class="muted">(♂ '+p.a.ivs[j]+' / ♀ '+p.b.ivs[j]+')</span></span>').join("");
-  const parentNames='♂ '+esc(p.a.nickname||p.a.species)+' · '+aTotalSafe(p.a)+'/186 &nbsp; + &nbsp; ♀ '+esc(p.b.nickname||p.b.species)+' · '+aTotalSafe(p.b)+'/186';
-  return '<article class="pair"><div class="pairtop"><h3>#'+(i+1)+' '+esc(p.match.offspring)+'</h3><span class="score">Média IV: '+p.avg.toFixed(1)+'/186</span></div><p>'+parentNames+'</p><p><b>'+esc(p.match.label)+'</b></p><p style="line-height:1.9">'+stats+'</p><p>Menor média individual: <b>'+p.weakestStat.toFixed(1)+'</b> · pai mais fraco: <b>'+p.weaker+'</b> · ganho médio estimado: <b>+'+feed.gain.toFixed(1)+'</b></p>'+tierText+'<span class="pill">'+feed.name+' · '+feed.egg+'% chance de ovo</span>'+'<p>Teto aplicável somente se o filhote passar de 181: <b>'+p.ceiling+'/186</b> (pai mais fraco + 1, limitado a 186).</p><p><button class="btn secondary" data-start-pair="'+p.a.id+'|'+p.b.id+'" '+(activePair?'disabled':'')+'>Registrar envio ao criador</button></p></article>';
+ const statNames=["HP","ATQ","DEF","AT.E","DF.E","VEL"],feedIndex={none:0,basic:1,special:2,premium:3}[feedKey];
+ const chances={152:[.8,1.7,2.5,3.3],155:[3.3,6.7,10,13.3],158:[14,21,27,33],160:[32,43,51,59],162:[50,65,75,85]};
+ $("pairs").innerHTML=pairs.length?'<div class="optimizer-summary"><div><b>'+pairs.length+'</b><span>combinações compatíveis</span></div><div><b>'+Math.min(40,pairs.length)+'</b><span>melhores exibidas</span></div><div><b>'+esc(feed.name)+'</b><span>alimentação selecionada</span></div></div>'+pairs.slice(0,40).map((p,i)=>{
+  const chance=Number.isInteger(p.avg)?chances[p.avg]:null;
+  const statMarkup=p.statAvgs.map((v,j)=>'<div class="pair-stat"><div><span>'+statNames[j]+'</span><b>'+v.toFixed(1)+'</b></div><div class="pair-stat-track"><i style="width:'+Math.max(0,Math.min(100,v/31*100))+'%"></i></div></div>').join("");
+  const parent=(m,sex,totalValue)=>'<div class="optimizer-parent"><div class="optimizer-mon"><img src="" data-species-slug="'+esc(breedSpriteSlug(m.species))+'" alt="'+esc(m.species)+'"><span>🐾</span></div><div class="optimizer-parent-info"><small>'+sex+'</small><b>'+esc(m.nickname||m.species)+'</b><span>'+esc(m.species)+'</span><strong>'+totalValue+'/186</strong></div></div>';
+  return '<article class="pair optimizer-pair '+(i===0?'top-pair':'')+'"><div class="optimizer-card-head"><div class="optimizer-rank">#'+(i+1)+(i===0?' · MELHOR CASAL':'')+'</div><span class="pill">'+esc(p.match.label)+'</span></div><div class="optimizer-parents">'+parent(p.a,"♂ MACHO",aTotalSafe(p.a))+'<div class="optimizer-plus">+</div>'+parent(p.b,"♀ FÊMEA",aTotalSafe(p.b))+'</div><div class="optimizer-scoreline"><div><small>MÉDIA DOS PAIS</small><strong>'+p.avg.toFixed(1)+'<em>/186</em></strong></div><div><small>MENOR IV MÉDIO</small><strong>'+p.weakestStat.toFixed(1)+'</strong></div><div><small>GANHO FEED</small><strong>+'+feed.gain.toFixed(1)+'</strong></div></div><div class="optimizer-stats">'+statMarkup+'</div><div class="optimizer-foot"><span>Chance de ovo <b>'+feed.egg+'%</b></span><span>Teto especial <b>'+p.ceiling+'/186</b></span>'+(chance?'<span>Tier 1 (163+) <b>'+chance[feedIndex]+'%</b></span>':'')+'</div><button class="btn '+(activePair?'secondary':'')+'" data-start-pair="'+p.a.id+'|'+p.b.id+'" '+(activePair?'disabled':'')+'>Registrar envio ao criador</button></article>';
  }).join(""):'<div class="empty">Nenhum casal compatível disponível. Confira sexo, espécie e usos restantes. As exceções conhecidas Nidoran e Tauros + Miltank também são consideradas.</div>';
+ $("pairs").querySelectorAll("img[data-species-slug]").forEach(img=>resolveBreedSprite(img).then(()=>{img.nextElementSibling.style.display="none"}).catch(()=>{img.style.display="none"}));
 }
 function aTotalSafe(m){return m.ivs.reduce((sum,v)=>sum+Number(v),0)}
 const breedSpriteIds=new Map();
