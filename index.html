@@ -99,9 +99,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="tabs"><button class="tab active" data-tab="optimizer">Melhores cruzamentos</button><button class="tab" data-tab="rules">Regras e probabilidades</button></div>
 <section id="optimizer" class="panel">
 <div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Somente mesma espécie, exceto as três combinações especiais. O ranking compara os seis IVs individualmente.</span></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="objective" aria-label="Objetivo do cruzamento"><option value="total">Priorizar IV total</option><option value="balance">Melhorar os IVs mais baixos</option></select><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
 <div id="activePairPanel" class="note hidden"></div><div id="pairs"><div class="empty">Adicione pelo menos um macho e uma fêmea da mesma espécie.</div></div>
-<div class="note">No modo IV total, o ranking prioriza a média dos pais e usa o pior IV individual como desempate. No modo Equilibrar, prioriza o menor IV médio entre os seis atributos e depois a média dos três atributos mais baixos. Os valores por atributo mostram macho / fêmea. São critérios de seleção, não previsão exata dos IVs do filhote. A chance de ovo é exibida separadamente.</div>
+<div class="note">O ranking prioriza a maior média de IV dos pais e usa o menor IV individual como desempate. Os valores por atributo mostram macho / fêmea. São critérios de seleção, não previsão exata dos IVs do filhote. A chance de ovo é exibida separadamente.</div>
 <div class="note"><b>Estratégia para 186/100%:</b> até 180 IV, priorize casais com a maior média total. Para resultados acima de 181, o limite é o IV total do pai mais fraco + 1. Portanto, para tentar 186, mantenha dois pais com 186; dois pais com 181 só podem gerar até 182. A alimentação melhora a chance de passar de 180, mas não altera a distribuição do resultado acima de 180.</div>
 </section>
 <section id="rules" class="panel hidden">
@@ -209,7 +209,7 @@ function compatibility(a,b){
  return null;
 }
 function renderPairs(){
- const feedKey=$("feed").value, feed=feeds[feedKey],objective=$("objective").value;
+ const feedKey=$("feed").value, feed=feeds[feedKey];
  const pairs=[];
  const eligible=mons.filter(m=>m.breedings>0&&Array.isArray(m.ivs)&&m.ivs.length===6&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)&&(!activePair||![activePair.a,activePair.b].includes(m.id)));
  const males=eligible.filter(m=>m.sex==="M"),females=eligible.filter(m=>m.sex==="F");
@@ -219,18 +219,12 @@ function renderPairs(){
   const statA=male.ivs.map(Number),statB=female.ivs.map(Number);
   const statAvgs=statA.map((v,i)=>(v+statB[i])/2);
   const weakestStat=Math.min(...statAvgs);
-  const sortedStats=[...statAvgs].sort((x,y)=>x-y);
-  const lowThree=sortedStats.slice(0,3).reduce((sum,v)=>sum+v,0)/3;
-  const balanced=lowThree;
   const expected=Math.min(186,avg+feed.gain);
   const weaker=Math.min(aTotal,bTotal);
   const ceiling=Math.min(186,weaker+1);
-  const score=objective==="balance"?balanced:avg;
-  pairs.push({a:male,b:female,match,avg,expected,ceiling,weaker,statAvgs,weakestStat,balanced,score});
+  pairs.push({a:male,b:female,match,avg,expected,ceiling,weaker,statAvgs,weakestStat});
  }
- pairs.sort((x,y)=>objective==="balance"
-  ?y.weakestStat-x.weakestStat||y.balanced-x.balanced||y.avg-x.avg
-  :y.avg-x.avg||y.weakestStat-x.weakestStat||y.balanced-x.balanced);
+ pairs.sort((x,y)=>y.avg-x.avg||y.weakestStat-x.weakestStat);
  const statNames=["HP","Ataque","Defesa","Atq. Esp.","Def. Esp.","Velocidade"];
  $("pairs").innerHTML=pairs.length?pairs.slice(0,40).map((p,i)=>{
   const targetChance=Number.isInteger(p.avg)?({152:[.8,1.7,2.5,3.3],155:[3.3,6.7,10,13.3],158:[14,21,27,33],160:[32,43,51,59],162:[50,65,75,85]})[p.avg]:null;
@@ -277,7 +271,7 @@ $("pokemonForm").addEventListener("submit",e=>{
  e.target.reset();for(let i=0;i<6;i++)$("iv"+i).value=20;$("breedings").value=5;save();
 });
 $("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if(id&&confirm("Remover este Pokémon da coleção?")){mons=mons.filter(m=>m.id!==id);save()}});
-$("search").addEventListener("input",render);$("feed").addEventListener("change",renderPairs);$("objective").addEventListener("change",renderPairs);
+$("search").addEventListener("input",render);$("feed").addEventListener("change",renderPairs);
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("optimizer").classList.toggle("hidden",b.dataset.tab!=="optimizer");$("rules").classList.toggle("hidden",b.dataset.tab!=="rules")}));
 $("export").onclick=()=>{const blob=new Blob([JSON.stringify(mons,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="minha-colecao-pokeafk.json";a.click();URL.revokeObjectURL(a.href)};
 let imageDetectedSex="";
