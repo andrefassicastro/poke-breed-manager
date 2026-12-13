@@ -185,13 +185,23 @@ table{font-variant-numeric:tabular-nums}
 <div id="emptyCollection" class="empty">Cadastre seus Pokémon para começar a otimização.</div>
 </section>
 </div>
-<div class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="optimizer">✦ Otimizador</button><button class="tab" data-tab="rules">▤ Regras e probabilidades</button></div>
+<div class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="optimizer">✦ Otimizador</button><button class="tab" data-tab="history">◷ Histórico</button><button class="tab" data-tab="rules">▤ Regras e probabilidades</button></div>
 <section id="optimizer" class="panel">
 <div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Somente mesma espécie, exceto as três combinações especiais. O ranking compara os seis IVs individualmente.</span></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
 <div id="activePairPanel" class="note hidden"></div><div id="pairs"><div class="empty">Adicione pelo menos um macho e uma fêmea da mesma espécie.</div></div>
 <div class="note">O ranking prioriza a maior média de IV dos pais e usa o menor IV individual como desempate. Os valores por atributo mostram macho / fêmea. São critérios de seleção, não previsão exata dos IVs do filhote. A chance de ovo é exibida separadamente.</div>
 <div class="note"><b>Estratégia para 186/100%:</b> até 180 IV, priorize casais com a maior média total. Para resultados acima de 181, o limite é o IV total do pai mais fraco + 1. Portanto, para tentar 186, mantenha dois pais com 186; dois pais com 181 só podem gerar até 182. A alimentação melhora a chance de passar de 180, mas não altera a distribuição do resultado acima de 180.</div>
+</section>
+<section id="history" class="panel hidden">
+<h2>Central de breeding</h2>
+<div class="stats" id="breedHistoryStats">
+ <div class="card stat"><strong id="historyTotal">0</strong><span>Ciclos concluídos</span></div>
+ <div class="card stat"><strong id="historyEggs">0</strong><span>Ovos obtidos</span></div>
+ <div class="card stat"><strong id="historyRate">—</strong><span>Taxa de ovos</span></div>
+</div>
+<div class="toolbar"><span class="muted">Cada ciclo é salvo neste navegador, mesmo que os pais sejam removidos da coleção.</span></div>
+<div id="breedHistoryList"></div>
 </section>
 <section id="rules" class="panel hidden">
 <h2>Alimentações e probabilidades oficiais</h2>
@@ -221,6 +231,24 @@ table{font-variant-numeric:tabular-nums}
 const KEY="poke-breed-manager-v1";
 let mons=JSON.parse(localStorage.getItem(KEY)||"[]");
 let activePair=JSON.parse(localStorage.getItem("poke-breed-active-pair")||"null");
+const BREED_HISTORY_KEY="poke-breed-history-v1";
+let breedHistory=JSON.parse(localStorage.getItem(BREED_HISTORY_KEY)||"[]");
+function saveBreedHistory(){localStorage.setItem(BREED_HISTORY_KEY,JSON.stringify(breedHistory))}
+function snapshotParent(m){return m?{id:m.id,species:m.species,nickname:m.nickname||"",sex:m.sex,ivs:[...m.ivs],breedings:Number(m.breedings||0)}:null}
+function renderBreedHistory(){
+ const list=$("breedHistoryList");if(!list)return;
+ const completed=breedHistory.filter(x=>x.completedAt);
+ const eggs=completed.filter(x=>x.gotEgg).length;
+ $("historyTotal").textContent=completed.length;
+ $("historyEggs").textContent=eggs;
+ $("historyRate").textContent=completed.length?Math.round(eggs/completed.length*100)+"%":"—";
+ list.innerHTML=completed.length?[...completed].sort((a,b)=>b.completedAt-a.completedAt).map(x=>{
+  const date=new Date(x.completedAt).toLocaleString("pt-BR");
+  const parent=p=>p?esc(p.nickname&&normSpecies(p.nickname)!==normSpecies(p.species)?p.nickname+" ("+p.species+")":p.species)+" · "+p.ivs.reduce((a,v)=>a+Number(v),0)+"/186":"Pokémon não disponível";
+  return '<article class="pair"><div class="pairtop"><h3>'+parent(x.parents?.[0])+' + '+parent(x.parents?.[1])+'</h3><span class="pill">'+(x.gotEgg?"🥚 Ovo obtido":"Sem ovo")+'</span></div><p>'+date+' · '+esc(x.feedName||"Alimentação não registrada")+'</p></article>';
+ }).join(""):'<div class="empty">Nenhum ciclo concluído ainda. Quando a dupla terminar as 24 horas, registre o resultado para montar seu histórico.</div>';
+}
+
 function saveActivePair(){localStorage.setItem("poke-breed-active-pair",JSON.stringify(activePair))}
 function recoverUses(){const now=Date.now();mons.forEach(m=>{if(activePair&&(m.id===activePair.a||m.id===activePair.b))return;if(m.lastReturnedAt){const days=Math.floor((now-m.lastReturnedAt)/86400000);if(days>0){m.breedings=Math.min(5,Number(m.breedings||0)+days);m.lastReturnedAt+=days*86400000;}}})}
 recoverUses();
@@ -240,6 +268,7 @@ function render(){
  $("emptyCollection").classList.toggle("hidden",shown.length>0);
  renderPairs();
  renderActivePair();
+ renderBreedHistory();
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function normSpecies(s){
@@ -354,9 +383,17 @@ function renderActivePair(){
  el.innerHTML='<div class="active-breed-head"><div class="active-breed-title">🥚 Pokémon no criador</div><span class="breed-status">'+(done?"Prazo concluído":"Em andamento")+'</span></div><div class="breed-parents">'+breedParentCard(a)+'<div class="breed-plus">+</div>'+breedParentCard(b)+'</div><div class="breed-timer"><div><small>Tempo de cruzamento · 24 horas</small><strong>'+countdown+'</strong></div>'+(done?'<button class="btn" id="finishPair">Registrar resultado</button>':'<span class="muted">A dupla está reservada até o fim do processo.</span>')+'</div>';
  el.querySelectorAll("img[data-species-slug]").forEach(img=>resolveBreedSprite(img).catch(()=>{img.style.display="none";img.nextElementSibling.style.display="grid";}));
  const finish=$("finishPair");
- if(finish)finish.onclick=()=>{const gotEgg=confirm("O criador entregou um ovo? OK = sim; Cancelar = não.");const now=Date.now();[a,b].filter(Boolean).forEach(m=>m.lastReturnedAt=now);activePair=null;saveActivePair();save();alert(gotEgg?"Ovo registrado. A incubação deve ser acompanhada no jogo.":"Sem ovo. Os dois Pokémon foram devolvidos ao PC.");};
+ if(finish)finish.onclick=()=>{
+ const gotEgg=confirm("O criador entregou um ovo? OK = sim; Cancelar = não.");
+ const now=Date.now(),parents=activePair.parents||[snapshotParent(a),snapshotParent(b)];
+ breedHistory.push({id:crypto.randomUUID(),startedAt:activePair.startedAt,completedAt:now,gotEgg,feed:activePair.feed||"unknown",feedName:activePair.feedName||"Alimentação não registrada",parents});
+ saveBreedHistory();
+ [a,b].filter(Boolean).forEach(m=>m.lastReturnedAt=now);
+ activePair=null;saveActivePair();save();renderBreedHistory();
+ alert(gotEgg?"Ovo registrado no histórico. A incubação deve ser acompanhada no jogo.":"Resultado registrado no histórico. Os dois Pokémon foram devolvidos ao PC.");
+};
 }
-$("pairs").addEventListener("click",e=>{const ids=e.target.dataset.startPair;if(!ids||activePair)return;const [aid,bid]=ids.split("|"),a=mons.find(m=>m.id===aid),b=mons.find(m=>m.id===bid);if(!a||!b||a.breedings<1||b.breedings<1)return;if(!confirm("Registrar envio desta dupla? O jogo consome 1 uso de cada Pokémon e os mantém com o criador por 24 horas."))return;a.breedings--;b.breedings--;activePair={a:aid,b:bid,startedAt:Date.now()};saveActivePair();save();});
+$("pairs").addEventListener("click",e=>{const ids=e.target.dataset.startPair;if(!ids||activePair)return;const [aid,bid]=ids.split("|"),a=mons.find(m=>m.id===aid),b=mons.find(m=>m.id===bid);if(!a||!b||a.breedings<1||b.breedings<1)return;if(!confirm("Registrar envio desta dupla? O jogo consome 1 uso de cada Pokémon e os mantém com o criador por 24 horas."))return;a.breedings--;b.breedings--;const feedKey=$("feed").value,feed=feeds[feedKey];activePair={a:aid,b:bid,startedAt:Date.now(),feed:feedKey,feedName:feed?.name||"Sem alimentação",parents:[snapshotParent(a),snapshotParent(b)]};saveActivePair();save();});
 
 $("pokemonForm").addEventListener("submit",e=>{
  e.preventDefault();const ivs=Array.from({length:6},(_,i)=>Number($("iv"+i).value));
@@ -368,7 +405,7 @@ $("pokemonForm").addEventListener("submit",e=>{
 });
 $("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if(id&&confirm("Remover este Pokémon da coleção?")){mons=mons.filter(m=>m.id!==id);save()}});
 $("search").addEventListener("input",render);$("feed").addEventListener("change",renderPairs);
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("optimizer").classList.toggle("hidden",b.dataset.tab!=="optimizer");$("rules").classList.toggle("hidden",b.dataset.tab!=="rules")}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("optimizer").classList.toggle("hidden",b.dataset.tab!=="optimizer");$("history").classList.toggle("hidden",b.dataset.tab!=="history");$("rules").classList.toggle("hidden",b.dataset.tab!=="rules");if(b.dataset.tab==="history")renderBreedHistory()}));
 $("export").onclick=()=>{const blob=new Blob([JSON.stringify(mons,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="minha-colecao-pokeafk.json";a.click();URL.revokeObjectURL(a.href)};
 let imageDetectedSex="";
 let genderDebug="";
@@ -525,5 +562,6 @@ $("import").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||data.some(m=>!m.species||!Array.isArray(m.ivs)||m.ivs.length!==6))throw Error();mons=data.map(m=>({...m,id:m.id||crypto.randomUUID()}));save()}catch{alert("Arquivo inválido.")}e.target.value=""};
 renderBlockedCatalog();
 render();
+renderBreedHistory();
 setInterval(()=>{recoverUses();render();},60000);
 </script></body></html>
