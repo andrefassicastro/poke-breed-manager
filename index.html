@@ -222,9 +222,12 @@ function handleAction(btn){
  switch(btn.dataset.action){
  case "rename":{const v=prompt("Nome desta conta:",a.name);if(v&&v.trim()){a.name=v.trim();persist();render()}break}
  case "add-mon":{
-  const name=prompt("Nome do Pokémon (ex.: Bulbasaur):");if(!name)return;
-  const sex=prompt("Sexo: digite F para fêmea ou M para macho:","F");if(!["F","M"].includes((sex||"").trim().toUpperCase())){alert("Informe F ou M.");return}
-  addPokemon(a,name,(sex||"").trim().toUpperCase());break}
+  const card=btn.closest(".account-card"),existing=card.querySelector(".pokemon-entry");
+  if(existing){existing.remove();break}
+  if(!speciesList.length){alert("O catálogo de Pokémon ainda está carregando. Tente novamente em alguns segundos.");return}
+  const form=document.createElement("form");form.className="inline-form pokemon-entry";
+  form.innerHTML='<select name="species" required><option value="">Selecione o Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'">'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")+'</select><select name="sex" required><option value="">Sexo</option><option value="F">Fêmea ♀</option><option value="M">Macho ♂</option></select><button class="btn wide" type="submit">Salvar Pokémon</button>';
+  card.querySelector(".actions").after(form);break}
  case "paste-couple":{
   const raw=prompt("Cole o casal em duas linhas: primeiro a FÊMEA e depois o MACHO. Ex.:\nBulbasaur ♀\nBulbasaur ♂");if(!raw)return;
   const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -251,6 +254,7 @@ function handleAction(btn){
 $("accounts").addEventListener("click",e=>{const btn=e.target.closest("button[data-action]");if(btn)handleAction(btn)});
 $("accounts").addEventListener("change",e=>{const el=e.target;if(!el.dataset.field)return;const a=accounts[Number(el.dataset.account)],s=a.slots[Number(el.dataset.slot)];s[el.dataset.field]=el.value;persist()});
 $("exportData").onclick=()=>{const blob=new Blob([JSON.stringify(accounts,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="poke-breed-contas-backup.json";a.click();URL.revokeObjectURL(url)};
-render();loadSpecies();
-setInterval(()=>{const old=$("accounts").innerHTML;render()},1000);
+$("accounts").addEventListener("submit",e=>{const form=e.target.closest(".pokemon-entry");if(!form)return;e.preventDefault();const a=accounts[Number(form.closest(".account-card").dataset.account)];const data=new FormData(form);addPokemon(a,String(data.get("species")||""),String(data.get("sex")||""));});
+render();loadSpecies().then(()=>render());
+setInterval(()=>render(),1000);
 </script></body></html>
