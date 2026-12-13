@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Poké Breed Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f31;--line:#26364c;--muted:#9aabc0;--text:#edf4fc;--accent:#65d6b0;--gold:#f4c96b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#1b3550 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{padding:28px max(20px,calc((100vw - 1120px)/2));border-bottom:1px solid var(--line);background:#0c1625cc}
+h1{margin:0;font-size:clamp(25px,4vw,36px);letter-spacing:-.04em}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:1120px;margin:26px auto;padding:0 18px 60px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.card,.panel{background:linear-gradient(145deg,#17263a,#111c2c);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 30px #0002}
+.stat strong{display:block;font-size:26px}.stat span,.muted{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns: minmax(280px,.85fr) minmax(0,1.4fr);gap:16px}
+h2{font-size:18px;margin:0 0 14px}.field{display:grid;gap:5px;margin-bottom:11px}.field label{font-size:12px;color:var(--muted)}
+input,select{width:100%;background:#0b1523;color:var(--text);border:1px solid #34465d;border-radius:9px;padding:10px;font:inherit;min-width:0}
+.ivgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:#092018;font-weight:750;cursor:pointer}.btn.secondary{background:#24364c;color:var(--text);border:1px solid #3b506b}.btn.danger{background:#482b35;color:#ffdce2}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tabs{display:flex;gap:8px;margin:18px 0}.tab{background:#16253a;border:1px solid var(--line);color:var(--muted);padding:9px 14px;border-radius:999px;cursor:pointer}.tab.active{background:#1d473f;color:#b9ffe7;border-color:#397e6c}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:160px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#203b42;color:#a9f5d8;font-size:11px}.pair{padding:13px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#0e1a29}.pairtop{display:flex;justify-content:space-between;gap:10px;align-items:center}.pair h3{margin:0;font-size:15px}.pair p{margin:5px 0;color:var(--muted);font-size:13px}.score{color:var(--gold);font-weight:700}
+.note{padding:12px;border-radius:10px;background:#182b3d;color:#c2d2e4;font-size:13px;margin-top:12px}.empty{padding:25px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:21px}main{margin-top:16px}}
+</style></head>
+<body>
+<header><h1>Poké Breed Manager</h1><p>Planeje cruzamentos e melhore os IVs geração após geração · PokeAFK.io</p></header>
+<main>
+<div class="stats">
+ <div class="card stat"><strong id="count">0</strong><span>Pokémon cadastrados</span></div>
+ <div class="card stat"><strong id="eligible">0</strong><span>Pokémon aptos a cruzar</span></div>
+ <div class="card stat"><strong id="best">—</strong><span>Maior IV total</span></div>
+</div>
+<div class="layout">
+<section class="panel">
+<h2>Adicionar Pokémon</h2>
+<form id="pokemonForm">
+<div class="field"><label>Espécie / forma</label><input id="species" required placeholder="Ex.: Charmander"></div>
+<div class="field"><label>Apelido (opcional)</label><input id="nickname" placeholder="Nome do Pokémon"></div>
+<div class="field"><label>Sexo</label><select id="sex"><option value="M">Macho</option><option value="F">Fêmea</option></select></div>
+<div class="field"><label>IVs individuais (0 a 31)</label><div class="ivgrid">
+<div class="field"><label>HP</label><input id="iv0" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Ataque</label><input id="iv1" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Defesa</label><input id="iv2" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Atq. Esp.</label><input id="iv3" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Def. Esp.</label><input id="iv4" type="number" min="0" max="31" value="20" required></div><div class="field"><label>Velocidade</label><input id="iv5" type="number" min="0" max="31" value="20" required></div>
+</div></div>
+<div class="field"><label>Reproduções disponíveis (0 a 5)</label><input id="breedings" type="number" min="0" max="5" value="5" required></div>
+<div class="field"><label>Observações (opcional)</label><input id="notes" placeholder="Ex.: shiny, natureza, origem..."></div>
+<button class="btn" type="submit">Adicionar à coleção</button>
+</form>
+<div class="note">Os dados ficam salvos neste navegador. Não informe senha nem dados de acesso do jogo.</div>
+</section>
+<section class="panel">
+<div class="toolbar"><h2 style="margin:0;flex:1">Minha coleção</h2><input id="search" placeholder="Filtrar espécie..."><button id="export" class="btn secondary">Exportar</button><button id="import" class="btn secondary">Importar</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+<details style="margin:10px 0 14px"><summary style="cursor:pointer;color:#a9f5d8;font-weight:700">Importar Pokémon por print / imagem</summary>
+<p class="muted">Envie um print nítido da tela de resumo do Pokémon. O reconhecimento é feito no seu navegador; a imagem não é enviada para um servidor. Depois confira os dados reconhecidos e corrija o que for necessário.</p>
+<div class="field"><label>Print do resumo (PNG, JPG ou WEBP)</label><input id="summaryImage" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<img id="summaryImagePreview" class="hidden" alt="Prévia do print selecionado" style="max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin:8px 0">
+<div class="actions"><button id="readImage" class="btn secondary" type="button">Reconhecer texto do print</button><span id="ocrStatus" class="muted" aria-live="polite"></span></div>
+<label class="muted" for="summaryPaste">Texto reconhecido (você pode corrigir antes de interpretar)</label>
+<textarea id="summaryPaste" rows="6" placeholder="O texto extraído do print aparecerá aqui..."></textarea>
+<div class="actions"><button id="parseSummary" class="btn secondary" type="button">Identificar Pokémon e IVs</button><span id="parseStatus" class="muted" aria-live="polite"></span></div>
+<div id="parsedPreview" class="hidden" style="margin-top:10px">
+<div class="field"><label>Espécie identificada</label><input id="parsedSpecies"></div>
+<div class="field"><label>Apelido</label><input id="parsedNickname"></div>
+<div class="field"><label>Sexo</label><select id="parsedSex"><option value="">Selecione</option><option value="M">Macho</option><option value="F">Fêmea</option></select></div>
+<div class="field"><label>IVs detectados (HP, Ataque, Defesa, Atq. Esp., Def. Esp., Velocidade)</label><input id="parsedIvs" placeholder="31, 30, 29, 28, 27, 26"></div>
+<div class="field"><label>Reproduções restantes</label><input id="parsedBreedings" type="number" min="0" max="5" value="5"></div>
+<button id="saveParsed" class="btn" type="button">Adicionar à coleção</button>
+</div></details>
+<div style="overflow:auto"><table><thead><tr><th>Pokémon</th><th>Sexo</th><th>IV total</th><th>IVs</th><th>Usos</th><th></th></tr></thead><tbody id="collection"></tbody></table></div>
+<div id="emptyCollection" class="empty">Cadastre seus Pokémon para começar a otimização.</div>
+</section>
+</div>
+<div class="tabs"><button class="tab active" data-tab="optimizer">Melhores cruzamentos</button><button class="tab" data-tab="rules">Regras e probabilidades</button></div>
+<section id="optimizer" class="panel">
+<div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Combina espécies compatíveis, compara os seis IVs e prioriza o objetivo escolhido.</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="objective" aria-label="Objetivo do cruzamento"><option value="total">Priorizar IV total</option><option value="balance">Melhorar os IVs mais baixos</option></select><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
+<div id="activePairPanel" class="note hidden"></div><div id="pairs"><div class="empty">Adicione pelo menos um macho e uma fêmea da mesma espécie.</div></div>
+<div class="note">O ranking considera seu objetivo e a alimentação selecionada. O ganho médio é estatístico por geração, não uma previsão exata. A chance de ovo é exibida separadamente. Acima de 180, o resultado depende de sorte; acima de 181, não ultrapassa o IV do pai mais fraco + 1.</div>
+<div class="note"><b>Estratégia para 186/100%:</b> até 180 IV, priorize casais com a maior média total. Para resultados acima de 181, o limite é o IV total do pai mais fraco + 1. Portanto, para tentar 186, mantenha dois pais com 186; dois pais com 181 só podem gerar até 182. A alimentação melhora a chance de passar de 180, mas não altera a distribuição do resultado acima de 180.</div>
+</section>
+<section id="rules" class="panel hidden">
+<h2>Alimentações e probabilidades oficiais</h2>
+<table><thead><tr><th>Alimentação</th><th>Preço</th><th>Chance de ovo</th><th>Chance shiny</th><th>Chance IV subir</th><th>Ganho médio</th></tr></thead><tbody>
+<tr><td>Sem alimentação</td><td>Grátis</td><td>50%</td><td>0%</td><td>50%</td><td>+0,3</td></tr>
+<tr><td>Basic Feed</td><td>₽ 500.000</td><td>75%</td><td>0,2%</td><td>65%</td><td>+1,5</td></tr>
+<tr><td>Special Feed</td><td>₽ 1.500.000</td><td>85%</td><td>0,4%</td><td>75%</td><td>+2,4</td></tr>
+<tr><td>Premium Feed</td><td>₽ 3.000.000</td><td>95%</td><td>1%</td><td>85%</td><td>+3,2</td></tr>
+</tbody></table>
+<h2 style="margin-top:22px">Bandas de variação do IV total</h2>
+<table><thead><tr><th>Resultado</th><th>Sem</th><th>Basic</th><th>Special</th><th>Premium</th></tr></thead><tbody>
+<tr><td>Cai bastante (−4 a −7)</td><td>15%</td><td>10%</td><td>5%</td><td>3%</td></tr><tr><td>Cai (−1 a −3)</td><td>35%</td><td>25%</td><td>20%</td><td>12%</td></tr><tr><td>Sobe ( +1 a +5)</td><td>45%</td><td>55%</td><td>60%</td><td>65%</td></tr><tr><td>Sobe bastante (+6 a +11)</td><td>5%</td><td>10%</td><td>15%</td><td>20%</td></tr>
+</tbody></table>
+<h2 style="margin-top:22px">Chance de filhote não shiny Tier 1 (163+)</h2>
+<table><thead><tr><th>Média IV dos pais</th><th>Sem feed</th><th>Basic</th><th>Special</th><th>Premium</th></tr></thead><tbody>
+<tr><td>162</td><td>50%</td><td>65%</td><td>75%</td><td>85%</td></tr><tr><td>160</td><td>32%</td><td>43%</td><td>51%</td><td>59%</td></tr><tr><td>158</td><td>14%</td><td>21%</td><td>27%</td><td>33%</td></tr><tr><td>155</td><td>3,3%</td><td>6,7%</td><td>10%</td><td>13,3%</td></tr><tr><td>152</td><td>0,8%</td><td>1,7%</td><td>2,5%</td><td>3,3%</td></tr>
+</tbody></table>
+<div class="note">Regras especiais: lendários, sem gênero e espécies de um único sexo não cruzam. Exceções: famílias Nidoran (Nidoran♂ + Nidoran♀, Nidorino + Nidorina, Nidoking + Nidoqueen) e Tauros + Miltank. O jogo permite uma dupla por vez (ou uma extra para a guilda dona do castelo). Cada Pokémon tem até cinco usos; recupera um por dia completo longe do criador. O bebê recebe de 3 a 5 usos, sorteados quando nasce. A dupla sai da equipe e do PC até o resultado, após 24 horas de relógio; então ambos voltam ao PC, mesmo sem ovo. O filhote nasce na primeira forma da linha, no nível 5, com natureza e sexo aleatórios e recebe de 3 a 5 usos, sorteados ao nascer.</div>
+<details style="margin-top:12px"><summary style="cursor:pointer;color:#a9f5d8;font-weight:700">Catálogo de espécies que não reproduzem (50)</summary>
+<p class="muted">Lista baseada nas regras da Poképédia: 21 lendários, 18 espécies sem gênero e 11 espécies de sexo único sem exceção de cruzamento. As exceções Nidoran e Tauros + Miltank são tratadas separadamente e permanecem permitidas.</p>
+<div id="blockedCatalog" class="muted" style="line-height:1.9"></div>
+</details>
+<p class="muted">Fonte: <a href="https://pokeafk.io/pokepedia/guia/acasalamento" target="_blank" rel="noreferrer">Poképédia · Acasalamento</a> · <a href="https://pokeafk.io/pokepedia/guia/ivs-naturezas" target="_blank" rel="noreferrer">IVs e Naturezas</a></p>
+</section>
+</main>
+<script>
+const KEY="poke-breed-manager-v1";
+let mons=JSON.parse(localStorage.getItem(KEY)||"[]");
+let activePair=JSON.parse(localStorage.getItem("poke-breed-active-pair")||"null");
+function saveActivePair(){localStorage.setItem("poke-breed-active-pair",JSON.stringify(activePair))}
+function recoverUses(){const now=Date.now();mons.forEach(m=>{if(activePair&&(m.id===activePair.a||m.id===activePair.b))return;if(m.lastReturnedAt){const days=Math.floor((now-m.lastReturnedAt)/86400000);if(days>0){m.breedings=Math.min(5,Number(m.breedings||0)+days);m.lastReturnedAt+=days*86400000;}}})}
+recoverUses();
+const $=id=>document.getElementById(id);
+const feeds={none:{name:"Sem alimentação",gain:.3,egg:50,shiny:0,up:50},basic:{name:"Basic Feed",gain:1.5,egg:75,shiny:.2,up:65},special:{name:"Special Feed",gain:2.4,egg:85,shiny:.4,up:75},premium:{name:"Premium Feed",gain:3.2,egg:95,shiny:1,up:85}};
+const total=m=>m.ivs.reduce((a,b)=>a+b,0);
+function save(){localStorage.setItem(KEY,JSON.stringify(mons));render()}
+function render(){
+ $("count").textContent=mons.length;
+ $("eligible").textContent=mons.filter(m=>m.breedings>0).length;
+ $("best").textContent=mons.length?Math.max(...mons.map(total))+"/186":"—";
+ const q=$("search").value.toLowerCase();
+ const shown=mons.filter(m=>m.species.toLowerCase().includes(q));
+ $("collection").innerHTML=shown.map(m=>`<tr><td><b>${esc(m.nickname||m.species)}</b><br><span class="muted">${esc(m.species)}</span></td><td>${m.sex==="M"?"♂":"♀"}</td><td><b>${total(m)}</b>/186</td><td>${m.ivs.join(" · ")}</td><td>${m.breedings}/5</td><td><button class="btn danger" data-remove="${m.id}">×</button></td></tr>`).join("");
+ $("emptyCollection").classList.toggle("hidden",shown.length>0);
+ renderPairs();
+ renderActivePair();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function normSpecies(s){
+ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+const BREEDING_BLOCKED={
+ legendary:"Articuno|Zapdos|Moltres|Mewtwo|Mew|Raikou|Entei|Suicune|Lugia|Ho-Oh|Celebi|Regirock|Regice|Registeel|Latias|Latios|Kyogre|Groudon|Rayquaza|Jirachi|Deoxys".split("|"),
+ genderless:"Magnemite|Magneton|Voltorb|Electrode|Staryu|Starmie|Ditto|Porygon|Porygon2|Unown|Shedinja|Lunatone|Solrock|Baltoy|Claydol|Beldum|Metang|Metagross".split("|"),
+ singleSex:"Hitmonlee|Hitmonchan|Hitmontop|Tyrogue|Volbeat|Chansey|Kangaskhan|Jynx|Smoochum|Blissey|Illumise".split("|")
+};
+const blockedSpecies=new Set(Object.values(BREEDING_BLOCKED).flat().map(normSpecies));
+
+const FIRST_FORM={
+ ivysaur:"bulbasaur",venusaur:"bulbasaur",charmeleon:"charmander",charizard:"charmander",wartortle:"squirtle",blastoise:"squirtle",metapod:"caterpie",butterfree:"caterpie",kakuna:"weedle",beedrill:"weedle",pidgeotto:"pidgey",pidgeot:"pidgey",raticate:"rattata",fearow:"spearow",arbok:"ekans",sandslash:"sandshrew",nidorina:"nidoran",nidorino:"nidoran",nidoking:"nidoran",nidoqueen:"nidoran",golbat:"zubat",gloom:"oddish",vileplume:"oddish",parasect:"paras",venomoth:"venonat",dugtrio:"diglett",persian:"meowth",golduck:"psyduck",primeape:"mankey",arcanine:"growlithe",poliwhirl:"poliwag",poliwrath:"poliwag",alakazam:"abra",machoke:"machop",machamp:"machop",weepinbell:"bellsprout",victreebel:"bellsprout",graveler:"geodude",golem:"geodude",rapidash:"ponyta",slowbro:"slowpoke",magneton:"magnemite",dodrio:"doduo",dewgong:"seel",muk:"grimer",cloyster:"shellder",haunter:"gastly",gengar:"gastly",hypno:"drowzee",kingler:"krabby",electrode:"voltorb",exeggutor:"exeggcute",marowak:"cubone",weezing:"koffing",rhydon:"rhyhorn",seadra:"horsea",seaking:"goldeen",starmie:"staryu",jolteon:"eevee",vaporeon:"eevee",flareon:"eevee",espeon:"eevee",umbreon:"eevee",porygon2:"porygon",omastar:"omanyte",kabutops:"kabuto",dragonair:"dratini",dragonite:"dratini",
+ bayleef:"chikorita",meganium:"chikorita",quilava:"cyndaquil",typhlosion:"cyndaquil",croconaw:"totodile",feraligatr:"totodile",furret:"sentret",noctowl:"hoothoot",ledian:"ledyba",ariados:"spinarak",lanturn:"chinchou",togetic:"togepi",xatu:"natu",flaaffy:"mareep",ampharos:"mareep",azumarill:"marill",skiploom:"hoppip",jumpluff:"hoppip",sunflora:"sunkern",quagsire:"wooper",slowking:"slowpoke",piloswine:"swinub",octillery:"remoraid",houndoom:"houndour",donphan:"phanpy",hitmonlee:"tyrogue",hitmonchan:"tyrogue",hitmontop:"tyrogue",jynx:"smoochum",electabuzz:"elekid",magmar:"magby",kingdra:"horsea",blissey:"chansey",scizor:"scyther",ursaring:"teddiursa",magcargo:"slugma",tyranitar:"larvitar",
+ grovyle:"treecko",sceptile:"treecko",combusken:"torchic",blaziken:"torchic",marshtomp:"mudkip",swampert:"mudkip",mightyena:"poochyena",linoone:"zigzagoon",silcoon:"wurmple",beautifly:"wurmple",cascoon:"wurmple",dustox:"wurmple",lombre:"lotad",ludicolo:"lotad",nuzleaf:"seedot",shiftry:"seedot",swellow:"taillow",pelipper:"wingull",kirlia:"ralts",gardevoir:"ralts",masquerain:"surskit",breloom:"shroomish",vigoroth:"slakoth",slaking:"slakoth",ninjask:"nincada",shedinja:"nincada",loudred:"whismur",exploud:"whismur",hariyama:"makuhita",aggron:"aron",lairon:"aron",medicham:"meditite",manectric:"electrike",swalot:"gulpin",sharpedo:"carvanha",wailord:"wailmer",camerupt:"numel",grumpig:"spoink",vibrava:"trapinch",flygon:"trapinch",cacturne:"cacnea",altaria:"swablu",whiscash:"barboach",crawdaunt:"corphish",claydol:"baltoy",cradily:"lileep",armaldo:"anorith",banette:"shuppet",dusclops:"duskull",wobbuffet:"wynaut",glalie:"snorunt",sealeo:"spheal",walrein:"spheal",salamence:"bagon",metang:"beldum",metagross:"beldum",shelgon:"bagon",milotic:"feebas",huntail:"clamperl",gorebyss:"clamperl",clefairy:"cleffa",clefable:"cleffa",jigglypuff:"igglybuff",wigglytuff:"igglybuff",pikachu:"pichu",raichu:"pichu",marill:"azurill",azumarill:"azurill",pichu:"pichu",cleffa:"cleffa",igglybuff:"igglybuff",wynaut:"wynaut",crobat:"zubat",bellossom:"oddish",politoed:"poliwag",steelix:"onix",forretress:"pineco",scizor:"scyther"
+};
+function babySpecies(species){const n=normSpecies(species);return FIRST_FORM[n]||species;}
+
+function isBlockedSpecies(name){return blockedSpecies.has(normSpecies(name))}
+function renderBlockedCatalog(){
+ const groups=[
+  ["Lendários",BREEDING_BLOCKED.legendary],
+  ["Sem gênero",BREEDING_BLOCKED.genderless],
+  ["Sexo único, sem exceção",BREEDING_BLOCKED.singleSex]
+ ];
+ $("blockedCatalog").innerHTML=groups.map(([label,names])=>'<p><b>'+label+' ('+names.length+')</b><br>'+names.join(", ")+'</p>').join("");
+}
+function compatibility(a,b){
+ const x=normSpecies(a.species),y=normSpecies(b.species);
+ if(a.sex===b.sex)return null;
+ if(x==="nidoran"&&y==="nidoran")return {kind:"nidoran",offspring:"Nidoran",label:"Nidoran♂ + Nidoran♀ · filhote 50% macho / 50% fêmea"};
+ if(isBlockedSpecies(a.species)||isBlockedSpecies(b.species))return null;
+ if(x===y)return {kind:"same",offspring:babySpecies(a.species),label:"Mesma espécie · filhote na primeira forma"};
+ const pair=[x,y].sort().join("|");
+ const nidoranPairs=[
+  ["nidoran","nidoran"],["nidorino","nidorina"],["nidoking","nidoqueen"]
+ ];
+ const isNidoranFamily=nidoranPairs.some(p=>pair===p.slice().sort().join("|"));
+ if(isNidoranFamily)return {kind:"nidoran",offspring:"Nidoran",label:"Exceção Nidoran · filhote 50% macho / 50% fêmea"};
+ if(pair==="miltank|tauros")return {kind:"tauros",offspring:"Miltank",label:"Exceção Tauros + Miltank · filhote Miltank"};
+ return null;
+}
+function renderPairs(){
+ const feedKey=$("feed").value, feed=feeds[feedKey],objective=$("objective").value;
+ const pairs=[];
+ const eligible=mons.filter(m=>m.breedings>0&&Array.isArray(m.ivs)&&m.ivs.length===6);
+ const males=eligible.filter(m=>m.sex==="M"),females=eligible.filter(m=>m.sex==="F");
+ for(const male of males)for(const female of females){
+  const match=compatibility(male,female);if(!match)continue;
+  const aTotal=total(male),bTotal=total(female),avg=(aTotal+bTotal)/2;
+  const statA=male.ivs.map(Number),statB=female.ivs.map(Number);
+  const statAvgs=statA.map((v,i)=>(v+statB[i])/2);
+  const weakestStat=Math.min(...statAvgs);
+  const balanced=statAvgs.reduce((sum,v)=>sum+v,0)/6-(Math.max(...statAvgs)-weakestStat)*.35;
+  const expected=Math.min(186,avg+feed.gain);
+  const weaker=Math.min(aTotal,bTotal);
+  const ceiling=Math.min(186,weaker+1);
+  const score=objective==="balance"?balanced:avg;
+  pairs.push({a:male,b:female,match,avg,expected,ceiling,weaker,statAvgs,weakestStat,balanced,score});
+ }
+ pairs.sort((x,y)=>y.score-x.score||y.avg-x.avg||y.weakestStat-x.weakestStat);
+ const statNames=["HP","Ataque","Defesa","Atq. Esp.","Def. Esp.","Velocidade"];
+ $("pairs").innerHTML=pairs.length?pairs.slice(0,40).map((p,i)=>{
+  const targetChance=Number.isInteger(p.avg)?({152:[.8,1.7,2.5,3.3],155:[3.3,6.7,10,13.3],158:[14,21,27,33],160:[32,43,51,59],162:[50,65,75,85]})[p.avg]:null;
+  const feedIndex={none:0,basic:1,special:2,premium:3}[feedKey];
+  const tierText=targetChance?'<p>Chance publicada de Tier 1 (163+): <b>'+targetChance[feedIndex]+'%</b></p>':'';
+  const stats=p.statAvgs.map((v,j)=>'<span style="display:inline-block;margin:2px 7px 2px 0">'+statNames[j]+': <b>'+v.toFixed(1)+'</b></span>').join("");
+  const parentNames='♂ '+esc(p.a.nickname||p.a.species)+' · '+aTotalSafe(p.a)+'/186 &nbsp; + &nbsp; ♀ '+esc(p.b.nickname||p.b.species)+' · '+aTotalSafe(p.b)+'/186';
+  return '<article class="pair"><div class="pairtop"><h3>#'+(i+1)+' '+esc(p.match.offspring)+'</h3><span class="score">Média IV: '+p.avg.toFixed(1)+'/186</span></div><p>'+parentNames+'</p><p><b>'+esc(p.match.label)+'</b></p><p style="line-height:1.9">'+stats+'</p><p>Menor média individual: <b>'+p.weakestStat.toFixed(1)+'</b> · pai mais fraco: <b>'+p.weaker+'</b> · ganho médio estimado: <b>+'+feed.gain.toFixed(1)+'</b></p>'+tierText+'<span class="pill">'+feed.name+' · '+feed.egg+'% chance de ovo</span>'+'<p>Teto aplicável somente se o filhote passar de 181: <b>'+p.ceiling+'/186</b> (pai mais fraco + 1, limitado a 186).</p><p><button class="btn secondary" data-start-pair="'+p.a.id+'|'+p.b.id+'" '+(activePair?'disabled':'')+'>Registrar envio ao criador</button></p></article>';
+ }).join(""):'<div class="empty">Nenhum casal compatível disponível. Confira sexo, espécie e usos restantes. As exceções conhecidas Nidoran e Tauros + Miltank também são consideradas.</div>';
+}
+function aTotalSafe(m){return m.ivs.reduce((sum,v)=>sum+Number(v),0)}
+function renderActivePair(){const el=$("activePairPanel");if(!el)return;if(!activePair){el.classList.add("hidden");el.innerHTML="";return;}const a=mons.find(m=>m.id===activePair.a),b=mons.find(m=>m.id===activePair.b),remaining=activePair.startedAt+86400000-Date.now();el.classList.remove("hidden");el.innerHTML="<b>Dupla registrada no criador:</b> "+esc(a?.species||"Pokémon")+" + "+esc(b?.species||"Pokémon")+". "+(remaining>0?"Tempo aproximado restante: "+Math.ceil(remaining/3600000)+" h.":"As 24 horas terminaram. Registre o resultado no criador.")+(remaining<=0?' <button class="btn" id="finishPair">Registrar resultado</button>':"");const finish=$("finishPair");if(finish)finish.onclick=()=>{const gotEgg=confirm("O criador entregou um ovo? OK = sim; Cancelar = não.");const now=Date.now();[a,b].filter(Boolean).forEach(m=>m.lastReturnedAt=now);activePair=null;saveActivePair();save();alert(gotEgg?"Ovo registrado. A incubação deve ser acompanhada no jogo.":"Sem ovo. Os dois Pokémon foram devolvidos ao PC.");};}
+$("pairs").addEventListener("click",e=>{const ids=e.target.dataset.startPair;if(!ids||activePair)return;const [aid,bid]=ids.split("|"),a=mons.find(m=>m.id===aid),b=mons.find(m=>m.id===bid);if(!a||!b||a.breedings<1||b.breedings<1)return;if(!confirm("Registrar envio desta dupla? O jogo consome 1 uso de cada Pokémon e os mantém com o criador por 24 horas."))return;a.breedings--;b.breedings--;activePair={a:aid,b:bid,startedAt:Date.now()};saveActivePair();save();});
+
+$("pokemonForm").addEventListener("submit",e=>{
+ e.preventDefault();const ivs=Array.from({length:6},(_,i)=>Number($("iv"+i).value));
+ if(ivs.some(v=>!Number.isInteger(v)||v<0||v>31)){alert("Cada IV precisa ser um número inteiro entre 0 e 31.");return}
+ mons.push({id:crypto.randomUUID(),species:$("species").value.trim(),nickname:$("nickname").value.trim(),sex:$("sex").value,ivs,breedings:Number($("breedings").value),notes:$("notes").value});
+ e.target.reset();for(let i=0;i<6;i++)$("iv"+i).value=20;$("breedings").value=5;save();
+});
+$("collection").addEventListener("click",e=>{const id=e.target.dataset.remove;if(id&&confirm("Remover este Pokémon da coleção?")){mons=mons.filter(m=>m.id!==id);save()}});
+$("search").addEventListener("input",render);$("feed").addEventListener("change",renderPairs);$("objective").addEventListener("change",renderPairs);
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("optimizer").classList.toggle("hidden",b.dataset.tab!=="optimizer");$("rules").classList.toggle("hidden",b.dataset.tab!=="rules")}));
+$("export").onclick=()=>{const blob=new Blob([JSON.stringify(mons,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="minha-colecao-pokeafk.json";a.click();URL.revokeObjectURL(a.href)};
+function parseCopiedSummary(raw){
+ const text=raw.replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+ const pick=(patterns)=>{for(const re of patterns){const m=text.match(re);if(m)return m[1]}return null};
+ const species=pick([/(?:Pok[eé]mon|Species)\s*[:：]\s*([A-Za-zÀ-ÿ' .-]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo|IV|Stats|Nature|Natureza)\b|$)/i,/^([A-Za-zÀ-ÿ' .-]+?)\s+[♂♀]/]);
+ const gender=pick([/(?:Gender|Sexo)\s*[:：]?\s*(Male|Macho|♂|Female|F[eê]mea|♀)/i,/([♂♀])/]);
+ const aliases=[
+  [/HP|Hit Points|Pontos de vida/i,/HP\s*[:：]?\s*(\d{1,2})/i],
+  [/Attack|Ataque/i,/(?:Attack|Ataque)\s*[:：]?\s*(\d{1,2})/i],
+  [/Defense|Defesa/i,/(?:Defense|Defesa)\s*[:：]?\s*(\d{1,2})/i],
+  [/Sp\.?\s*Atk|Special Attack|Atq\.? Esp\.?/i,/(?:Sp\.?\s*Atk|Special Attack|Atq\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i],
+  [/Sp\.?\s*Def|Special Defense|Def\.? Esp\.?/i,/(?:Sp\.?\s*Def|Special Defense|Def\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i],
+  [/Speed|Velocidade/i,/(?:Speed|Velocidade)\s*[:：]?\s*(\d{1,2})/i]
+ ];
+ const ivs=aliases.map(([,re])=>{const m=text.match(re);return m?Number(m[1]):null});
+ const breeding=pick([/(?:Breedings|Reprodu[cç][õo]es)\s*[:：]?\s*(\d)/i]);
+ const nickname=pick([/(?:Nickname|Apelido)\s*[:：]\s*([^,;]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo)\b|$)/i]);
+ return {species:species?.trim()||"",nickname:nickname?.trim()||"",sex:gender?(/female|f[eê]mea|♀/i.test(gender)?"F":"M"):"",ivs,breedings:breeding===null?"":Math.max(0,Math.min(5,Number(breeding)))};
+}
+$("readImage").onclick=async()=>{
+ const file=$("summaryImage").files[0];
+ if(!file){$("ocrStatus").textContent="Selecione um print primeiro.";return}
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)){ $("ocrStatus").textContent="Formato não suportado. Use PNG, JPG ou WEBP.";return }
+ $("readImage").disabled=true;$("ocrStatus").textContent="Preparando reconhecimento... (na primeira vez pode demorar)";
+ try{
+  if(!window.Tesseract){
+   await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Não foi possível carregar o mecanismo OCR. Verifique sua conexão."));document.head.appendChild(s)});
+  }
+  const result=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text")$("ocrStatus").textContent="Lendo imagem: "+Math.round((m.progress||0)*100)+"%"}});
+  $("summaryPaste").value=result.data.text||"";
+  $("ocrStatus").textContent="Leitura concluída. Confira o texto extraído e clique em “Identificar Pokémon e IVs”.";
+ }catch(err){$("ocrStatus").textContent=err.message||"Falha ao ler a imagem."}
+ finally{$("readImage").disabled=false}
+};
+$("summaryImage").onchange=e=>{
+ const file=e.target.files[0],img=$("summaryImagePreview");
+ if(!file){img.classList.add("hidden");return}
+ img.src=URL.createObjectURL(file);img.classList.remove("hidden");$("ocrStatus").textContent="Print carregado. Clique em “Reconhecer texto do print”.";
+};
+$("parseSummary").onclick=()=>{
+ const p=parseCopiedSummary($("summaryPaste").value);
+ const missing=p.ivs.map((v,i)=>v===null?i:null).filter(v=>v!==null);
+ if(missing.length){$("parseStatus").textContent="Não consegui reconhecer todos os seis IVs. Preencha-os no formato indicado ou cadastre manualmente.";$("parsedPreview").classList.add("hidden");return}
+ $("parsedSpecies").value=p.species;$("parsedNickname").value=p.nickname;$("parsedSex").value=p.sex;$("parsedIvs").value=p.ivs.join(", ");$("parsedBreedings").value=p.breedings;
+ $("parseStatus").textContent="Resumo lido. Confira os dados antes de salvar.";$("parsedPreview").classList.remove("hidden");
+};
+$("saveParsed").onclick=()=>{
+ const species=$("parsedSpecies").value.trim(),ivs=$("parsedIvs").value.split(/[ ,;]+/).map(Number);
+ const breeding=Number($("parsedBreedings").value);
+ if(!species||!$("parsedSex").value||ivs.length!==6||ivs.some(v=>!Number.isInteger(v)||v<0||v>31)||!Number.isInteger(breeding)||breeding<0||breeding>5){alert("Confira espécie, sexo, os seis IVs (0–31) e as reproduções (0–5).");return}
+ mons.push({id:crypto.randomUUID(),species,nickname:$("parsedNickname").value.trim(),sex:$("parsedSex").value,ivs,breedings,notes:"Importado do resumo copiado do PokeAFK.io"});
+ $("summaryPaste").value="";$("parsedPreview").classList.add("hidden");$("parseStatus").textContent="Pokémon adicionado à coleção.";save();
+};
+$("import").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||data.some(m=>!m.species||!Array.isArray(m.ivs)||m.ivs.length!==6))throw Error();mons=data.map(m=>({...m,id:m.id||crypto.randomUUID()}));save()}catch{alert("Arquivo inválido.")}e.target.value=""};
+renderBlockedCatalog();
+render();
+setInterval(()=>{recoverUses();render();},60000);
+</script></body></html>
