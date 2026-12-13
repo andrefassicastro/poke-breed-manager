@@ -225,7 +225,18 @@ function accountHTML(a,index){
  '<button class="btn secondary" data-action="add-egg" data-account="'+index+'">＋ Adicionar ovo</button>'+
  '</section>'+
 }
-function render(){ $("accounts").innerHTML=accounts.map(accountHTML).join(""); }
+function render(){
+ const host=$("accounts");if(!host)return;
+ const safeAccounts=Array.from({length:4},(_,i)=>{
+  const a=accounts[i]&&typeof accounts[i]==="object"?accounts[i]:{};
+  return {...a,id:a.id||"account-"+(i+1),name:a.name||"Conta "+(i+1),
+   slots:Array.from({length:2},(_,n)=>{const s=Array.isArray(a.slots)?a.slots[n]:null;return s&&typeof s==="object"?{...s,pokemon:String(s.pokemon||""),feed:s.feed||"Sem ração",startedAt:Number(s.startedAt)||null}:{id:"slot"+(n+1),pokemon:"",feed:"Sem ração",startedAt:null}}),
+   eggs:Array.isArray(a.eggs)?a.eggs.filter(e=>e&&typeof e==="object"):[]
+  };
+ });
+ accounts=safeAccounts;
+ host.innerHTML=safeAccounts.map((a,i)=>{try{return accountHTML(a,i)}catch(err){console.error("Falha ao desenhar conta",i+1,err);return '<section class="account-card"><div class="account-head"><h2>Conta '+(i+1)+'</h2></div><p class="muted">Não foi possível carregar os dados desta conta. Os dados originais foram preservados.</p></section>'}}).join("");
+}
 function accountAt(el){return accounts[Number(el.dataset.account)]}
 function chooseSpecies(){return speciesList.length?speciesList.map(s=>s.name):[]}
 async function loadSpecies(){
