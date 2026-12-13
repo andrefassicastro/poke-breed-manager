@@ -202,7 +202,7 @@ let accounts=load(),speciesList=[];
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(accounts))}catch(e){alert("Não foi possível salvar no navegador. Exporte o backup e libere espaço.");}}
 function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
 function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'"><span>'+(done?"<b>Tempo concluído</b>":"<span class=\"muted\">Tempo restante</span>")+'</span><strong>'+fmt(left)+'</strong></div>'}
-function monOptions(account,selected){return '<option value="">Escolher Pokémon</option>'+account.pokemon.map(p=>'<option value="'+safe(p.id)+'" '+(p.id===selected?'selected':'')+'>'+safe(p.name)+' · '+(p.sex==="F"?"Fêmea":"Macho")+'</option>').join("")}
+function monOptions(selected){return '<option value="">Escolher Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'" '+(p.name===selected?'selected':'')+'>'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")}
 function accountHTML(a,index){
  const activeEggs=a.eggs.some(e=>Date.now()-e.startedAt<e.hours*3600000);
  const breedingStatus=a.slots.some(s=>s.startedAt&&Date.now()-s.startedAt<86400000)?"Breed em andamento":"Nenhum breed em andamento";
@@ -212,8 +212,8 @@ function accountHTML(a,index){
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Breed</h3>'+
  a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+'</div>'+
- (s.startedAt?'<div class="breed-confirmed" style="grid-template-columns:1fr"><div><small>POKÉMON</small><b>'+safe(a.pokemon.find(p=>p.id===s.pokemon)?.name||"Pokémon removido")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
- '<div class="field"><label>Qual Pokémon vai fazer o breed?</label><select data-field="pokemon" data-account="'+index+'" data-slot="'+si+'">'+monOptions(a,s.pokemon)+'</select></div>'+
+ (s.startedAt?'<div class="breed-confirmed" style="grid-template-columns:1fr"><div><small>POKÉMON</small><b>'+safe(a.pokemon.find(p=>p.id===s.pokemon)?.name||s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
+ '<div class="field"><label>Qual Pokémon vai fazer o breed?</label><select data-field="pokemon" data-account="'+index+'" data-slot="'+si+'">'+monOptions(s.pokemon)+'</select></div>'+
  '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
  '<button class="btn" style="width:100%;margin-top:8px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Iniciar breed · 24 horas</button>')+
  (s.startedAt?timerHTML(s.startedAt,86400000):'')+
@@ -222,10 +222,7 @@ function accountHTML(a,index){
  '<h3 class="section-title">Incubadoras</h3>'+
  (a.eggs.length?a.eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
  '<button class="btn secondary" data-action="add-egg" data-account="'+index+'">＋ Adicionar ovo</button>'+
- '<h3 class="section-title">Pokémon da conta</h3><p class="muted">Cadastre os Pokémon que você possui.</p>'+
- (a.pokemon.length?'<div class="roster">'+a.pokemon.map(p=>'<span class="mon-chip">'+safe(p.name)+' · '+(p.sex==="F"?"♀":"♂")+' <button style="background:none;border:0;color:#ffb7c0;cursor:pointer" title="Remover" data-action="remove-mon" data-account="'+index+'" data-mon="'+safe(p.id)+'">×</button></span>').join("")+'</div>':'<div class="statusline">Nenhum Pokémon cadastrado.</div>')+
- '<div class="actions"><button class="btn secondary small-btn" data-action="add-mon" data-account="'+index+'">Cadastrar Pokémon</button></div>'+
- '</section>';
+ '</section>'+
 }
 function render(){ $("accounts").innerHTML=accounts.map(accountHTML).join(""); }
 function accountAt(el){return accounts[Number(el.dataset.account)]}
