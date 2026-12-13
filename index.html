@@ -158,7 +158,6 @@ main{max-width:1800px}
 }
 </style>
 </head><body>
-<header><h1>Poké Breed Manager</h1><p>Controle de breeding, rações e incubação das suas contas.</p></header>
 <main>
  <div class="toolbar" style="justify-content:space-between"><div><h2>Contas do jogo</h2><span class="muted">Cada conta tem dois espaços de breed e acompanhamento de incubadoras.</span></div><button class="btn secondary" id="exportData">Exportar backup</button></div>
  <div id="accounts" class="accounts-grid"></div>
@@ -219,7 +218,7 @@ function accountHTML(a,index){
  '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
  '<button class="btn" style="width:100%;margin-top:8px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Iniciar breed · 24 horas</button>')+
  (s.startedAt?timerHTML(s.startedAt,86400000):'')+
- (s.startedAt&&Date.now()-s.startedAt>=86400000?'<button class="btn secondary small-btn" data-action="reset-breed" data-account="'+index+'" data-slot="'+si+'">Finalizar e liberar Pokémon</button>':'')+
+ (s.startedAt&&Date.now()-s.startedAt<86400000?'<button class="btn danger small-btn" style="width:100%;margin-top:8px" data-action="cancel-breed" data-account="'+index+'" data-slot="'+si+'">Cancelar breed</button>':s.startedAt?'<button class="btn secondary small-btn" data-action="reset-breed" data-account="'+index+'" data-slot="'+si+'">Finalizar e liberar Pokémon</button>':'')+
  '</div>').join("")+
  '<h3 class="section-title">Incubadoras</h3>'+
  (a.eggs.length?a.eggs.map((e,ei)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn secondary small-btn" data-action="remove-egg" data-account="'+index+'" data-egg="'+ei+'">Remover</button></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
@@ -246,8 +245,10 @@ function handleAction(btn){
  case "start-breed":
   if(!slot.pokemon){alert("Escolha um Pokémon para iniciar o breed.");return}
   slot.startedAt=Date.now();persist();render();break;
+ case "cancel-breed":
+  if(confirm("Cancelar este breed? O tempo será interrompido e o Pokémon continuará selecionado.")){slot.startedAt=null;persist();render()}break;
  case "reset-breed":
-  if(confirm("Finalizar este ciclo e liberar o casal?")){slot.startedAt=null;slot.pokemon="";persist();render()}break;
+  if(confirm("Finalizar este ciclo e liberar o Pokémon?")){slot.startedAt=null;slot.pokemon="";persist();render()}break;
  case "add-egg":{
   const name=prompt("Identificação do ovo (opcional):","Ovo");if(name===null)return;
   const choices=Object.keys(INCUBATORS);const answer=prompt("Incubadora utilizada:\n1 - Old Incubator (48h)\n2 - Incubator (24h)\n3 - Fast Incubator (12h)","2");
