@@ -196,7 +196,7 @@ const $=id=>document.getElementById(id);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function freshAccounts(){return Array.from({length:4},(_,i)=>({id:"account-"+(i+1),name:"Conta "+(i+1),pokemon:[],slots:[{id:"slot1",pokemon:"",feed:"Sem ração",startedAt:null}],eggs:[]}))}
-function load(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY));if(Array.isArray(d)&&d.length===4){return d.map(a=>{const roster=Array.isArray(a.pokemon)?a.pokemon:[];const oldSlots=Array.isArray(a.slots)?a.slots:[];const slots=(()=>{const s=oldSlots[0]||{};const raw=s.pokemon||s.female||s.male||"";return [{id:s.id||"slot1",pokemon:roster.find(p=>p.id===raw)?.name||raw,feed:s.feed||"Sem ração",startedAt:s.startedAt||null}]})();return {...a,pokemon:[],slots,eggs:Array.isArray(a.eggs)?a.eggs:[]}})}}catch{}return freshAccounts()}
+function load(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY));if(Array.isArray(d)&&d.length===4){return d.map(a=>{const roster=Array.isArray(a.pokemon)?a.pokemon:[];const oldSlots=Array.isArray(a.slots)?a.slots:[];const slots=oldSlots.filter((s,i)=>i===0||(s.id&&s.id!=="slot2")).map((s,i)=>{const raw=s.pokemon||s.female||s.male||"";return {id:s.id||"slot"+(i+1),pokemon:roster.find(p=>p.id===raw)?.name||raw,feed:s.feed||"Sem ração",startedAt:s.startedAt||null}});if(!slots.length)slots.push({id:"slot1",pokemon:"",feed:"Sem ração",startedAt:null});return {...a,pokemon:[],slots,eggs:Array.isArray(a.eggs)?a.eggs:[]}})}}catch{}return freshAccounts()}
 let accounts=load(),speciesList=[];
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(accounts))}catch(e){alert("Não foi possível salvar no navegador. Exporte o backup e libere espaço.");}}
 function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
@@ -212,7 +212,7 @@ function accountHTML(a,index){
  '<div class="account-head"><h2>⚠ '+safe(a.name)+'</h2><button class="btn secondary small-btn" data-action="rename" data-account="'+index+'">Renomear</button></div>'+
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Breed</h3>'+
- a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+'</div>'+
+ a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b><div style="display:flex;align-items:center;gap:8px">'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+(si>0?'<button class="btn danger small-btn" data-action="remove-breed" data-account="'+index+'" data-slot="'+si+'">Apagar</button>':'')+'</div></div>'+
  (s.startedAt?'<div class="breed-confirmed breed-confirmed-single" style="grid-template-columns:1fr"><div><small>POKÉMON</small>'+pokemonImageHTML(s.pokemon)+'<b>'+safe(s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
  '<div class="field"><label>Qual Pokémon vai fazer o breed?</label><select data-field="pokemon" data-account="'+index+'" data-slot="'+si+'">'+monOptions(s.pokemon)+'</select></div>'+
  '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
@@ -245,6 +245,8 @@ function handleAction(btn){
   addPokemon(a,female,"F");addPokemon(a,male,"M");break}
  case "add-breed":
   a.slots.push({id:uid(),pokemon:"",feed:"Sem ração",startedAt:null});persist();render();break;
+ case "remove-breed":
+  if(Number(btn.dataset.slot)>0&&confirm("Apagar este breed? O Pokémon selecionado e o cronômetro deste espaço serão removidos.")){a.slots.splice(Number(btn.dataset.slot),1);persist();render()}break;
  case "start-breed":
   if(!slot.pokemon){alert("Escolha um Pokémon para iniciar o breed.");return}
   slot.startedAt=Date.now();persist();render();break;
