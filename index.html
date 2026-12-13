@@ -166,7 +166,7 @@ table{font-variant-numeric:tabular-nums}
 </section>
 <section class="panel">
 <div class="toolbar"><h2 style="margin:0;flex:1">Minha coleção</h2><input id="search" placeholder="Filtrar espécie..."><button id="export" class="btn secondary">Exportar</button><button id="import" class="btn secondary">Importar</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
-<details style="margin:10px 0 14px"><summary style="cursor:pointer;color:#a9f5d8;font-weight:700">Importar Pokémon por print / imagem</summary>
+<details id="storageRecovery" style="margin:12px 0;border:1px solid #6b956f;border-radius:12px;padding:12px;background:#0d1b2b"><summary style="cursor:pointer;color:#b9ffe7;font-weight:800">🛟 Diagnóstico e recuperação da coleção</summary><p class="muted">Analisa os dados deste endereço sem alterar nem apagar nada. Também permite baixar uma cópia integral do armazenamento local.</p><div class="actions"><button id="scanStorage" class="btn secondary" type="button">Analisar dados salvos</button><button id="exportStorage" class="btn secondary" type="button">Baixar cópia integral</button></div><div id="storageReport" class="note" aria-live="polite">Aguardando análise. Nenhum dado será modificado.</div></details><details style="margin:10px 0 14px"><summary style="cursor:pointer;color:#a9f5d8;font-weight:700">Importar Pokémon por print / imagem</summary>
 <p class="muted">Envie um print nítido da tela de resumo do Pokémon. O reconhecimento é feito no seu navegador; a imagem não é enviada para um servidor. Depois confira os dados reconhecidos e corrija o que for necessário.</p>
 <div class="field"><label>Print do resumo (PNG, JPG ou WEBP)</label><input id="summaryImage" type="file" accept="image/png,image/jpeg,image/webp"></div>
 <img id="summaryImagePreview" class="hidden" alt="Prévia do print selecionado" style="max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin:8px 0">
@@ -298,7 +298,7 @@ recoverUses();
 const $=id=>document.getElementById(id);
 const feeds={none:{name:"Sem alimentação",gain:.3,egg:50,shiny:0,up:50},basic:{name:"Basic Feed",gain:1.5,egg:75,shiny:.2,up:65},special:{name:"Special Feed",gain:2.4,egg:85,shiny:.4,up:75},premium:{name:"Premium Feed",gain:3.2,egg:95,shiny:1,up:85}};
 const total=m=>m.ivs.reduce((a,b)=>a+b,0);
-function save(){const data=JSON.stringify(mons);try{localStorage.setItem("poke-breed-manager-backup-v1",data);localStorage.setItem(KEY,data)}catch(err){alert("Não foi possível salvar no navegador. Exporte sua coleção imediatamente para evitar perda de dados.");}render()}
+function save(){const previous=readStoredJson(KEY,[]);if(!mons.length&&Array.isArray(previous)&&previous.length){alert("A coleção atual está vazia e há dados anteriores salvos. Para proteger seus Pokémon, o salvamento foi bloqueado. Use Diagnóstico e recuperação da coleção.");return}const data=JSON.stringify(mons);try{localStorage.setItem("poke-breed-manager-backup-v1",data);localStorage.setItem(KEY,data)}catch(err){alert("Não foi possível salvar no navegador. Exporte sua coleção imediatamente para evitar perda de dados.");}render()}
 function render(){
  $("count").textContent=mons.length;
  $("eligible").textContent=mons.filter(m=>m.breedings>0&&validSpeciesSex(m.species,m.sex)&&!isBlockedSpecies(m.species)).length;
@@ -603,6 +603,50 @@ $("saveParsed").onclick=()=>{
 };
 $("import").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||data.some(m=>!m.species||!Array.isArray(m.ivs)||m.ivs.length!==6))throw Error();mons=data.map(m=>({...m,id:m.id||crypto.randomUUID()}));save()}catch{alert("Arquivo inválido.")}e.target.value=""};
+
+// Diagnóstico não destrutivo: procura registros de Pokémon em qualquer chave/estrutura JSON.
+function inspectStorageValue(value,path,found,depth=0){
+ if(depth>8||value==null)return;
+ if(Array.isArray(value)){
+  if(value.length&&value.some(x=>x&&typeof x==="object"&&("species" in x||"pokemon" in x||"ivs" in x||"individualValues" in x))){
+   value.forEach((x,i)=>{if(x&&typeof x==="object")inspectStorageValue(x,path+"["+i+"]",found,depth+1)});
+  }
+  value.forEach((x,i)=>{if(x&&typeof x==="object")inspectStorageValue(x,path+"["+i+"]",found,depth+1)});
+  return;
+ }
+ if(typeof value==="object"){
+  const keys=Object.keys(value),speciesKey=keys.find(k=>["species","pokemon","name","pokemonName"].includes(k.toLowerCase()));
+  const ivKey=keys.find(k=>["ivs","iv","individualvalues","stats"].includes(k.toLowerCase()));
+  if(speciesKey&&(ivKey||keys.some(k=>["sex","gender","breedings","uses"].includes(k.toLowerCase())))){
+   found.push({path,species:String(value[speciesKey]??""),keys:keys.join(", "),record:value});
+  }
+  for(const [k,v] of Object.entries(value))if(v&&typeof v==="object")inspectStorageValue(v,path+"."+k,found,depth+1);
+ }
+}
+function scanLocalStorage(){
+ const lines=[],found=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i),raw=localStorage.getItem(key);
+  let parsed=null,kind="texto";
+  try{parsed=JSON.parse(raw);kind=Array.isArray(parsed)?"array":typeof parsed}catch{}
+  lines.push({key,size:(raw||"").length,kind});
+  if(parsed!==null)inspectStorageValue(parsed,key,found);
+ }
+ return {lines,found};
+}
+$("scanStorage").onclick=()=>{
+ const result=scanLocalStorage(),report=$("storageReport");
+ const keys=result.lines.map(x=>"<li><b>"+esc(x.key)+"</b> — "+x.kind+", "+x.size+" caracteres</li>").join("")||"<li>Nenhuma chave encontrada.</li>";
+ const candidates=result.found.map(x=>"<li><b>"+esc(x.species||"(nome não identificado)")+"</b> — "+esc(x.path)+"<br><small>"+esc(x.keys)+"</small></li>").join("");
+ report.innerHTML="<b>Chaves encontradas ("+result.lines.length+"):</b><ul>"+keys+"</ul><b>Possíveis registros de Pokémon: "+result.found.length+"</b>"+(candidates?"<ul>"+candidates+"</ul>":"<p>Nenhum registro reconhecível foi encontrado automaticamente. Isso não significa que os dados foram apagados.</p>")+"<p class='muted'>A análise é somente leitura. Use “Baixar cópia integral” para guardar todos os dados antes de qualquer recuperação.</p>";
+};
+$("exportStorage").onclick=()=>{
+ const snapshot={exportedAt:new Date().toISOString(),origin:location.origin,entries:{}};
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);snapshot.entries[key]=localStorage.getItem(key)}
+ const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="poke-breed-manager-backup-integral.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
 renderBlockedCatalog();
 render();
 renderBreedHistory();
