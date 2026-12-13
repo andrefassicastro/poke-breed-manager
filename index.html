@@ -204,6 +204,7 @@ function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math
 function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'" data-start="'+start+'" data-duration="'+duration+'"><span>'+(done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>')+'</span><strong>'+fmt(left)+'</strong></div>'}
 function updateTimers(){document.querySelectorAll("#accounts .timer").forEach(el=>{const left=Number(el.dataset.duration)-(Date.now()-Number(el.dataset.start)),done=left<=0;el.classList.toggle("done",done);const label=el.querySelector("span"),value=el.querySelector("strong");if(label)label.innerHTML=done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>';if(value)value.textContent=fmt(left)})}
 function monOptions(selected){return '<option value="">Escolher Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'" '+(p.name===selected?'selected':'')+'>'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")}
+function pokemonImageHTML(name){const entry=speciesList.find(p=>p.name===name);if(!entry)return '<div class="breed-pokemon-placeholder">?</div>';const url="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/"+entry.id+".png";return '<img class="breed-pokemon-image" src="'+url+'" alt="'+safe(name)+'" loading="lazy" onerror="this.style.display=\'none\'">'}
 function accountHTML(a,index){
  const activeEggs=a.eggs.some(e=>Date.now()-e.startedAt<e.hours*3600000);
  const breedingStatus=a.slots.some(s=>s.startedAt&&Date.now()-s.startedAt<86400000)?"Breed em andamento":"Nenhum breed em andamento";
@@ -213,7 +214,7 @@ function accountHTML(a,index){
  '<div class="statusline"><b>'+breedingStatus+'</b><br>'+eggStatus+'</div>'+
  '<h3 class="section-title">Breed</h3>'+
  a.slots.map((s,si)=>'<div class="slot"><div class="slot-head"><b>Breed '+(si+1)+'</b>'+(s.startedAt?'<span class="pill">Em andamento</span>':'<span class="muted">Novo breed</span>')+'</div>'+
- (s.startedAt?'<div class="breed-confirmed" style="grid-template-columns:1fr"><div><small>POKÉMON</small><b>'+safe(s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
+ (s.startedAt?'<div class="breed-confirmed breed-confirmed-single" style="grid-template-columns:1fr"><div><small>POKÉMON</small>'+pokemonImageHTML(s.pokemon)+'<b>'+safe(s.pokemon||"Não selecionado")+'</b></div></div><div class="feed-summary">Ração: <b>'+safe(s.feed)+'</b></div>':
  '<div class="field"><label>Qual Pokémon vai fazer o breed?</label><select data-field="pokemon" data-account="'+index+'" data-slot="'+si+'">'+monOptions(s.pokemon)+'</select></div>'+
  '<div class="field" style="margin:3px 0 0"><label>Qual ração vai utilizar?</label><select data-field="feed" data-account="'+index+'" data-slot="'+si+'">'+FEEDS.map(f=>'<option '+(s.feed===f?'selected':'')+'>'+f+'</option>').join("")+'</select></div>'+
  '<button class="btn" style="width:100%;margin-top:8px" data-action="start-breed" data-account="'+index+'" data-slot="'+si+'">Iniciar breed · 24 horas</button>')+
@@ -282,4 +283,10 @@ main{max-width:1900px!important;width:100%}
 .breed-confirmed b{display:block;overflow-wrap:anywhere;font-size:14px}.breed-heart{color:#73e0bd;font-size:20px}
 .feed-summary{font-size:12px;color:#9aadc4;margin:9px 2px 0}.feed-summary b{color:#eaf5ff}
 @media(max-width:480px){.slot-grid{grid-template-columns:1fr 1fr}.breed-confirmed{gap:4px;padding:10px 6px}.breed-confirmed b{font-size:12px}}
+</style><style id="breed-pokemon-artwork">
+.breed-confirmed-single{padding:12px 10px 14px;display:flex;justify-content:center;align-items:center;min-height:150px}
+.breed-confirmed-single>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.breed-pokemon-image{display:block;width:116px;height:116px;object-fit:contain;filter:drop-shadow(0 8px 9px #0008);margin:2px auto 5px}
+.breed-pokemon-placeholder{width:116px;height:116px;display:grid;place-items:center;font-size:48px;color:#8ca4bc}
+@media(max-width:480px){.breed-confirmed-single{min-height:132px}.breed-pokemon-image,.breed-pokemon-placeholder{width:96px;height:96px}}
 </style></body></html>
