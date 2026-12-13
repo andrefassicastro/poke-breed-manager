@@ -215,14 +215,19 @@ function parseCopiedSummary(raw){
  const species=pick([/(?:Pok[eé]mon|Species)\s*[:：]\s*([A-Za-zÀ-ÿ' .-]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo|IV|Stats|Nature|Natureza)\b|$)/i,/^([A-Za-zÀ-ÿ' .-]+?)\s+[♂♀]/]);
  const gender=pick([/(?:Gender|Sexo)\s*[:：]?\s*(Male|Macho|♂|Female|F[eê]mea|♀)/i,/([♂♀])/]);
  const aliases=[
-  [/HP|Hit Points|Pontos de vida/i,/HP\s*[:：]?\s*(\d{1,2})/i],
-  [/Attack|Ataque/i,/(?:Attack|Ataque)\s*[:：]?\s*(\d{1,2})/i],
-  [/Defense|Defesa/i,/(?:Defense|Defesa)\s*[:：]?\s*(\d{1,2})/i],
-  [/Sp\.?\s*Atk|Special Attack|Atq\.? Esp\.?/i,/(?:Sp\.?\s*Atk|Special Attack|Atq\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i],
-  [/Sp\.?\s*Def|Special Defense|Def\.? Esp\.?/i,/(?:Sp\.?\s*Def|Special Defense|Def\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i],
-  [/Speed|Velocidade/i,/(?:Speed|Velocidade)\s*[:：]?\s*(\d{1,2})/i]
+  /(?:HP|Hit Points|Pontos de vida)\s*[:：]?\s*(\d{1,2})/i,
+  /(?:ATQ|Attack|Ataque)\s*[:：]?\s*(\d{1,2})/i,
+  /(?:DEF|Defense|Defesa)\s*[:：]?\s*(\d{1,2})/i,
+  /(?:AT\.?\s*E\.?|Sp\.?\s*Atk|Special Attack|Atq\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i,
+  /(?:DEF\.?\s*E\.?|Sp\.?\s*Def|Special Defense|Def\.? Esp\.?)\s*[:：]?\s*(\d{1,2})/i,
+  /(?:VEL|Speed|Velocidade)\s*[:：]?\s*(\d{1,2})/i
  ];
- const ivs=aliases.map(([,re])=>{const m=text.match(re);return m?Number(m[1]):null});
+ let ivs=aliases.map(re=>{const m=text.match(re);return m?Number(m[1]):null});
+ if(ivs.some(v=>v===null)){
+  const withoutPower=text.replace(/(?:Poder|Power)\s*\d+/ig," ");
+  const nums=[...withoutPower.matchAll(/\b(\d{1,2})\b/g)].map(m=>Number(m[1])).filter(n=>n>=0&&n<=31);
+  if(nums.length>=6){const compact=nums.slice(-6);ivs=ivs.map((v,i)=>v===null?compact[i]:v);}
+ }
  const breeding=pick([/(?:Breedings|Reprodu[cç][õo]es)\s*[:：]?\s*(\d)/i]);
  const nickname=pick([/(?:Nickname|Apelido)\s*[:：]\s*([^,;]+?)(?=\s+(?:Level|N[ií]vel|Gender|Sexo)\b|$)/i]);
  return {species:species?.trim()||"",nickname:nickname?.trim()||"",sex:gender?(/female|f[eê]mea|♀/i.test(gender)?"F":"M"):"",ivs,breedings:breeding===null?"":Math.max(0,Math.min(5,Number(breeding)))};
