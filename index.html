@@ -49,9 +49,61 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 @media(max-width:520px){.breed-parents{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:5px}.breed-parent{padding:9px 6px}.breed-parent img,.breed-sprite-fallback{width:76px;height:76px}.breed-sprite-fallback{font-size:42px}.breed-parent-name{font-size:13px}.breed-iv-grid{gap:3px}.breed-iv{padding:4px;font-size:9px}.breed-iv b{font-size:11px}}
 
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:21px}main{margin-top:16px}}
+
+/* Redesign visual: hierarquia, navegação e coleção em cartões */
+:root{--bg:#080f1b;--panel:#111d2e;--line:#263b52;--muted:#9aadc4;--text:#eef6ff;--accent:#73e0bd;--gold:#ffd477;--blue:#8abaff}
+body{background:radial-gradient(ellipse at 12% -8%,#244d68 0,transparent 38%),radial-gradient(ellipse at 92% 8%,#24334d 0,transparent 28%),var(--bg);letter-spacing:.005em}
+header{position:relative;padding:34px max(20px,calc((100vw - 1180px)/2)) 30px;background:linear-gradient(115deg,#101e30ed,#0b1625e8);border-bottom:1px solid #30465f}
+header:before{content:"POKEAFK.IO  /  BREEDING WORKSPACE";display:block;color:var(--accent);font-size:10px;font-weight:850;letter-spacing:.18em;margin-bottom:8px}
+h1{font-size:clamp(29px,4vw,42px);line-height:1.08}
+header p{font-size:14px;margin-top:9px;max-width:600px}
+main{max-width:1180px;margin:24px auto;padding:0 20px 70px}
+.stats{gap:14px;margin-bottom:20px}
+.card,.panel{background:linear-gradient(145deg,#17283d 0%,#101c2d 72%);border:1px solid #2b4058;border-radius:18px;box-shadow:0 14px 34px #0003}
+.stat{position:relative;overflow:hidden;padding:18px 20px}
+.stat:after{content:"";position:absolute;width:90px;height:90px;right:-25px;top:-30px;border:1px solid #ffffff12;border-radius:50%;box-shadow:0 0 0 14px #ffffff06,0 0 0 28px #ffffff04}
+.stat strong{font-size:30px;letter-spacing:-.04em;color:#f4f8ff}
+.stat span{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:750}
+.layout{grid-template-columns:minmax(285px,.78fr) minmax(0,1.55fr);gap:18px}
+.panel{padding:21px}
+h2{font-size:19px;letter-spacing:-.02em}
+.field{gap:7px;margin-bottom:13px}
+.field label{font-weight:700;letter-spacing:.025em}
+input,select{background:#091525;border-color:#354c66;border-radius:11px;padding:11px 12px;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #73e0bd20}
+.btn{border-radius:11px;padding:11px 16px;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.secondary{background:#1b3048;border-color:#3b5572}
+.tabs{position:sticky;top:0;z-index:5;padding:8px;margin:20px 0 14px;border:1px solid #2b4058;border-radius:15px;background:#0b1726ed;backdrop-filter:blur(12px)}
+.tab{flex:1;border-radius:10px;padding:11px 14px;font-weight:750}
+.tab.active{background:linear-gradient(135deg,#245b50,#1a403b);color:#c7ffeb;border-color:#4b9a83;box-shadow:inset 0 0 0 1px #ffffff0a}
+.toolbar{gap:10px}
+.toolbar h2{margin-bottom:2px!important}
+.note{border:1px solid #2b4058;background:#13253a;border-radius:12px;line-height:1.55}
+#pokemonForm>.btn{width:100%;margin-top:3px}
+#pokemonForm{padding-top:3px}
+details summary{padding:10px 12px;border:1px solid #304760;border-radius:10px;background:#102238}
+details[open] summary{margin-bottom:10px}
+#collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
+#collection tr{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:12px;border:1px solid #30465e;border-radius:14px;background:linear-gradient(145deg,#14253a,#0e1b2c);transition:border-color .15s,transform .15s}
+#collection tr:hover{border-color:#527a91;transform:translateY(-2px)}
+#collection td{border:0;padding:4px 2px;min-width:0;overflow-wrap:anywhere}
+#collection td:first-child{grid-column:1/-1;font-size:15px;padding-bottom:7px;border-bottom:1px solid #ffffff12;margin-bottom:4px}
+#collection td:nth-child(2):before{content:"SEXO";display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
+#collection td:nth-child(3):before{content:"IV TOTAL";display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
+#collection td:nth-child(4){grid-column:1/-1;color:#b6c7dc;font-size:11px}
+#collection td:nth-child(4):before{content:"ATRIBUTOS  ";color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.08em}
+#collection td:nth-child(5):before{content:"USOS";display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
+#collection td:last-child{grid-column:2;grid-row:2;justify-self:end;align-self:center}
+#collection td:last-child .btn{padding:4px 10px}
+table{font-variant-numeric:tabular-nums}
+#collection+*{margin-top:12px}
+@media(max-width:760px){header{padding:26px 18px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:14px 10px}.stat strong{font-size:23px}.stat span{font-size:9px}.panel{padding:16px}.tabs{top:0}}
+@media(max-width:480px){main{padding-left:12px;padding-right:12px}.stats{gap:6px}.stat strong{font-size:20px}.stat span{font-size:8px;letter-spacing:.04em}.tabs{gap:5px}.tab{font-size:12px;padding:10px 6px}#collection{grid-template-columns:1fr}}
+
 </style></head>
 <body>
-<header><h1>Poké Breed Manager</h1><p>Planeje cruzamentos e melhore os IVs geração após geração · PokeAFK.io</p></header>
+<header><h1>Poké Breed Manager</h1><p>Seu centro de breeding: organize a coleção, compare combinações e acompanhe cada ciclo de 24 horas.</p></header>
 <main>
 <div class="stats">
  <div class="card stat"><strong id="count">0</strong><span>Pokémon cadastrados</span></div>
@@ -96,7 +148,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div id="emptyCollection" class="empty">Cadastre seus Pokémon para começar a otimização.</div>
 </section>
 </div>
-<div class="tabs"><button class="tab active" data-tab="optimizer">Melhores cruzamentos</button><button class="tab" data-tab="rules">Regras e probabilidades</button></div>
+<div class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="optimizer">✦ Otimizador</button><button class="tab" data-tab="rules">▤ Regras e probabilidades</button></div>
 <section id="optimizer" class="panel">
 <div class="toolbar"><div style="flex:1"><h2 style="margin:0">Otimizador de casais</h2><span class="muted">Somente mesma espécie, exceto as três combinações especiais. O ranking compara os seis IVs individualmente.</span></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="feed"><option value="premium">Premium Feed · +3,2 IV médio · ₽ 3.000.000</option><option value="special">Special Feed · +2,4 IV médio · ₽ 1.500.000</option><option value="basic">Basic Feed · +1,5 IV médio · ₽ 500.000</option><option value="none">Sem alimentação · +0,3 IV médio · grátis</option></select></div></div>
