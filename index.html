@@ -117,8 +117,10 @@ function render(){
  $("eligible").textContent=mons.filter(m=>m.breedings>0).length;
  $("best").textContent=mons.length?Math.max(...mons.map(total))+"/186":"—";
  const q=$("search").value.toLowerCase();
- const shown=mons.filter(m=>m.species.toLowerCase().includes(q));
- $("collection").innerHTML=shown.map(m=>`<tr><td><b>${esc(m.nickname||m.species)}</b><br><span class="muted">${esc(m.species)}</span></td><td>${m.sex==="M"?"♂":"♀"}</td><td><b>${total(m)}</b>/186</td><td>${m.ivs.join(" · ")}</td><td>${m.breedings}/5</td><td><button class="btn danger" data-remove="${m.id}">×</button></td></tr>`).join("");
+ const shown=mons.filter(m=>String(m.species||"").toLowerCase().includes(q));
+ // Normaliza registros antigos/importados: usos sempre deve ser um número, nunca um elemento HTML.
+ shown.forEach(m=>{const raw=m.breedings;const value=raw&&typeof raw==="object"&&"value" in raw?raw.value:raw;const parsed=Number(value);m.breedings=Number.isFinite(parsed)?Math.max(0,Math.min(5,Math.floor(parsed))):5;});
+ $("collection").innerHTML=shown.map(m=>{const species=String(m.species||"");const nickname=String(m.nickname||"").trim();const sameName=nickname&&normSpecies(nickname)===normSpecies(species);return `<tr><td><b>${esc(nickname&&!sameName?nickname:species)}</b>${nickname&&!sameName?`<br><span class="muted">${esc(species)}</span>`:""}</td><td>${m.sex==="M"?"♂":"♀"}</td><td><b>${total(m)}</b>/186</td><td>${m.ivs.join(" · ")}</td><td>${m.breedings}/5</td><td><button class="btn danger" data-remove="${m.id}">×</button></td></tr>`;}).join("");
  $("emptyCollection").classList.toggle("hidden",shown.length>0);
  renderPairs();
  renderActivePair();
