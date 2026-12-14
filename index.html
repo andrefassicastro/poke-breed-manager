@@ -201,7 +201,7 @@ let accounts=load(),speciesList=[];let eggFormAccount=null;
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(accounts))}catch(e){alert("Não foi possível salvar no navegador. Exporte o backup e libere espaço.");}}
 function fmt(ms){if(ms<=0)return "Concluído";const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":")}
 function timerHTML(start,duration){if(!start)return "";const left=duration-(Date.now()-start),done=left<=0;return '<div class="timer '+(done?"done":"")+'" data-start="'+start+'" data-duration="'+duration+'"><span>'+(done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>')+'</span><strong>'+fmt(left)+'</strong></div>'}
-function updateTimers(){document.querySelectorAll("#accounts .timer").forEach(el=>{const left=Number(el.dataset.duration)-(Date.now()-Number(el.dataset.start)),done=left<=0;el.classList.toggle("done",done);const label=el.querySelector("span"),value=el.querySelector("strong");if(label)label.innerHTML=done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>';if(value)value.textContent=fmt(left)})}
+function updateTimers(){document.querySelectorAll("#accounts .timer").forEach(el=>{const left=Number(el.dataset.duration)-(Date.now()-Number(el.dataset.start)),done=left<=0;el.classList.toggle("done",done);const label=el.querySelector("span"),value=el.querySelector("strong");if(label)label.innerHTML=done?"<b>Tempo concluído</b>":'<span class="muted">Tempo restante</span>';if(value)value.textContent=fmt(left);const complete=el.closest("[data-egg-item]")?.querySelector('button[data-action="complete-egg"]');if(complete)complete.hidden=!done})}
 function monOptions(selected){return '<option value="">Escolher Pokémon</option>'+speciesList.map(p=>'<option value="'+safe(p.name)+'" '+(p.name===selected?'selected':'')+'>'+p.name.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")+'</option>').join("")}
 function pokemonImageHTML(name){const entry=speciesList.find(p=>p.name===name);if(!entry)return '<div class="breed-pokemon-placeholder">?</div>';const url="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+entry.id+".png";return '<img class="breed-pokemon-image" src="'+url+'" alt="'+safe(name)+'" loading="lazy" onerror="this.style.display=\'none\'">'}
 function accountHTML(a,index){
@@ -222,7 +222,7 @@ function accountHTML(a,index){
  '</div>').join("")+
  '<button class="btn" style="width:100%;margin:8px 0 4px" data-action="add-breed" data-account="'+index+'">＋ Adicionar novo breed</button>'+
  '<h3 class="section-title">Incubadoras</h3>'+
- (a.eggs.length?a.eggs.map((e)=>'<div class="incubator-item"><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div></div>').join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
+ (a.eggs.length?a.eggs.map((e)=>{const ready=Date.now()-Number(e.startedAt)>=e.hours*3600000;return '<div class="incubator-item" data-egg-item><div><b>🥚 '+safe(e.name||"Ovo")+'</b><div class="muted">'+safe(e.incubator)+' · '+e.hours+' horas</div>'+timerHTML(e.startedAt,e.hours*3600000)+'</div><button class="btn small-btn" data-action="complete-egg" data-account="'+index+'" data-egg-id="'+safe(e.id)+'" '+(ready?'':'hidden')+'>Concluir ovo</button></div>'}).join(""):'<div class="statusline">Nenhum ovo chocando.</div>')+
  (eggFormAccount===index?
  '<div class="egg-form">'+
  '<div class="egg-form-heading"><span class="egg-form-icon">🥚</span><div><b>Novo ovo</b><small>Configure o acompanhamento da incubação</small></div></div>'+
@@ -262,6 +262,12 @@ function handleAction(btn){
   if(confirm("Cancelar este breed? O tempo será interrompido e o Pokémon continuará selecionado.")){slot.startedAt=null;persist();render()}break;
  case "reset-breed":
   if(confirm("Finalizar este ciclo e liberar o Pokémon?")){slot.startedAt=null;slot.pokemon="";persist();render()}break;
+ case "complete-egg":{
+  const eggIndex=a.eggs.findIndex(e=>String(e.id)===btn.dataset.eggId);
+  if(eggIndex<0)return;
+  const egg=a.eggs[eggIndex];
+  if(Date.now()-Number(egg.startedAt)<Number(egg.hours)*3600000){alert("A incubação ainda não terminou.");return}
+  if(confirm("Concluir "+(egg.name||"este ovo")+"? Ele será retirado da lista de incubadoras.")){a.eggs.splice(eggIndex,1);persist();render()}break}
  case "add-egg":
   eggFormAccount=Number(btn.dataset.account);render();break;
  case "cancel-egg":
